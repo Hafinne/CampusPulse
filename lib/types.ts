@@ -4,11 +4,14 @@ export type CampusFeeling = 'yes' | 'partially' | 'no';
 
 export type PeerObservation = 'yes' | 'no' | 'prefer-not-to-say';
 
+export type StorageMode = 'supabase' | 'local-file';
+
 export interface CheckInEntry {
   id: string;
+  studentId?: string;
   timestamp: string; // ISO string
   date: string; // YYYY-MM-DD
-  displayDate: string; // e.g. "Today, Nov 10" or "Mon, Nov 9"
+  displayDate: string; // e.g. "Today" or "Mon, Nov 9"
   time: string; // e.g. "14:30"
   mood: MoodLevel;
   moodLabel: string;
@@ -16,12 +19,17 @@ export interface CheckInEntry {
   campusFeeling: CampusFeeling;
   peerObservation: PeerObservation;
   reflection?: string;
+  completionSeconds?: number;
+  crisisTriggered?: boolean;
 }
 
 export type RequestStatus = 'Pending Review' | 'Scheduled' | 'Completed';
 
+export type TriggerSource = 'tier1_soft_nudge' | 'voluntary' | 'tier2_crisis';
+
 export interface CounselorRequest {
   id: string;
+  studentId?: string;
   pseudonym: string;
   topic: string;
   preference: string;
@@ -32,7 +40,33 @@ export interface CounselorRequest {
   status: RequestStatus;
   studentNote: string;
   scheduledSlot?: string;
+  triggerSource?: TriggerSource;
   isLiveUserRequest?: boolean;
+}
+
+export interface StudentSessionInfo {
+  studentId: string;
+  pseudonym: string;
+  cohort: string;
+  storageMode: StorageMode;
+  recoveryCode?: string; // Only returned on initial creation or explicit restore
+}
+
+export interface CounselorSessionInfo {
+  authenticated: boolean;
+  displayName?: string;
+  authMode?: 'supabase' | 'passcode';
+  storageMode: StorageMode;
+}
+
+export interface CampusAggregateMetrics {
+  totalCheckIns: number;
+  activeStudents: number;
+  averageMood: number | null;
+  belongingPct: number | null;
+  peerSignalsCount: number;
+  openCrisisAlerts: number;
+  avgCompletionSeconds: number | null;
 }
 
 export interface MoodConfig {
@@ -104,4 +138,3 @@ export const MOOD_CONFIGS: Record<MoodLevel, MoodConfig> = {
     ringColor: 'ring-violet-400',
   },
 };
-

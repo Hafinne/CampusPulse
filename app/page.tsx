@@ -156,9 +156,9 @@ export default function HomePage() {
         </Link>
       </div>
 
-      {/* DEMO NOTICE */}
+      {/* PILOT NOTICE */}
       <div className="mt-8 text-center text-xs text-slate-400 max-w-xl mx-auto">
-        GLB300 Course Project Prototype • Fictional demo data stored in localStorage • Non-diagnostic
+        GLB300 Interdisciplinary Project • Salted Cryptographic Anonymous Tokens • Non-diagnostic
       </div>
     </div>
   );

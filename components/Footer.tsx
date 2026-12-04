@@ -85,7 +85,7 @@ export default function Footer() {
             </ul>
 
             <div className="mt-4 p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-[11px] text-slate-400 leading-snug">
-              Client-side demo in localStorage. Not a clinical diagnosis tool.
+              Privacy-preserving salted UUID backend. Not a clinical diagnosis tool.
             </div>
           </div>
         </div>

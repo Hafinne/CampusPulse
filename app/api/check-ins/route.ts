@@ -1,0 +1,114 @@
+import { NextResponse } from 'next/server';
+import {
+  CampusFeeling,
+  MoodLevel,
+  PeerObservation,
+} from '../../../lib/types';
+import { STUDENT_COOKIE_NAME } from '../../../lib/server/crypto';
+import {
+  getCookieOptions,
+  getOrCreateStudentSession,
+  SESSION_MAX_AGE_STUDENT_SEC,
+} from '../../../lib/server/session';
+import {
+  clearStudentCheckIns,
+  createStudentCheckIn,
+  listStudentCheckIns,
+} from '../../../lib/server/repository';
+import { scanForCrisisKeywords } from '../../../lib/crisisScanner';
+
+const VALID_FEELINGS: CampusFeeling[] = ['yes', 'partially', 'no'];
+const VALID_PEER: PeerObservation[] = ['yes', 'no', 'prefer-not-to-say'];
+
+export async function GET() {
+  try {
+    const { session, cookieToken } = await getOrCreateStudentSession();
+    const entries = await listStudentCheckIns(session.studentId);
+
+    const res = NextResponse.json({ entries, session });
+    if (cookieToken) {
+      res.cookies.set(
+        STUDENT_COOKIE_NAME,
+        cookieToken,
+        getCookieOptions(SESSION_MAX_AGE_STUDENT_SEC)
+      );
+    }
+    return res;
+  } catch (err) {
+    console.error('[GET /api/check-ins]', err);
+    return NextResponse.json({ error: 'Failed to load check-ins.' }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const { session, cookieToken } = await getOrCreateStudentSession();
+    const body = (await request.json().catch(() => ({}))) as {
+      mood?: number;
+      campusFeeling?: CampusFeeling;
+      peerObservation?: PeerObservation;
+      reflection?: string;
+      completionSeconds?: number;
+    };
+
+    const mood = Number(body.mood);
+    if (!Number.isInteger(mood) || mood < 1 || mood > 5) {
+      return NextResponse.json({ error: 'Mood must be an integer between 1 and 5.' }, { status: 400 });
+    }
+
+    if (!body.campusFeeling || !VALID_FEELINGS.includes(body.campusFeeling)) {
+      return NextResponse.json({ error: 'Invalid campusFeeling value.' }, { status: 400 });
+    }
+
+    const peerObservation: PeerObservation =
+      body.peerObservation && VALID_PEER.includes(body.peerObservation)
+        ? body.peerObservation
+        : 'prefer-not-to-say';
+
+    const reflection = typeof body.reflection === 'string' ? body.reflection.trim().slice(0, 140) : undefined;
+    const crisisScan = reflection ? scanForCrisisKeywords(reflection) : { triggered: false };
+
+    const entry = await createStudentCheckIn({
+      studentId: session.studentId,
+      pseudonym: session.pseudonym,
+      mood: mood as MoodLevel,
+      campusFeeling: body.campusFeeling,
+      peerObservation,
+      reflection,
+      completionSeconds: typeof body.completionSeconds === 'number' ? body.completionSeconds : undefined,
+      crisisTriggered: crisisScan.triggered,
+    });
+
+    const res = NextResponse.json({ entry, session }, { status: 201 });
+    if (cookieToken) {
+      res.cookies.set(
+        STUDENT_COOKIE_NAME,
+        cookieToken,
+        getCookieOptions(SESSION_MAX_AGE_STUDENT_SEC)
+      );
+    }
+    return res;
+  } catch (err) {
+    console.error('[POST /api/check-ins]', err);
+    return NextResponse.json({ error: 'Failed to save check-in.' }, { status: 500 });
+  }
+}
+
+export async function DELETE() {
+  try {
+    const { session, cookieToken } = await getOrCreateStudentSession();
+    await clearStudentCheckIns(session.studentId);
+    const res = NextResponse.json({ cleared: true });
+    if (cookieToken) {
+      res.cookies.set(
+        STUDENT_COOKIE_NAME,
+        cookieToken,
+        getCookieOptions(SESSION_MAX_AGE_STUDENT_SEC)
+      );
+    }
+    return res;
+  } catch (err) {
+    console.error('[DELETE /api/check-ins]', err);
+    return NextResponse.json({ error: 'Failed to clear check-ins.' }, { status: 500 });
+  }
+}
