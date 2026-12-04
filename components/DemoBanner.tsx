@@ -20,7 +20,7 @@ export default function DemoBanner() {
           <span className="text-violet-100 flex items-center gap-1.5">
             <ShieldAlert className="w-4 h-4 text-amber-300 inline-block shrink-0" />
             <span>
-              For GLB300 course project. Uses local browser storage only — <strong>not</strong> a medical diagnosis or crisis prediction system.
+              For GLB300 course pilot. Protected by salted anonymous UUIDs &amp; voluntary check-ins — <strong>not</strong> a medical diagnosis or crisis prediction system.
             </span>
           </span>
           <Link

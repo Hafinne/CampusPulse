@@ -23,9 +23,15 @@ import CampusFeelingSelector from '../../components/CampusFeelingSelector';
 import PeerSupportSelector from '../../components/PeerSupportSelector';
 import ConfettiCelebration from '../../components/ConfettiCelebration';
 import CrisisHotlineModal from '../../components/CrisisHotlineModal';
-import { saveCheckIn } from '../../lib/storage';
+import { submitCheckIn } from '../../lib/apiClient';
 import { scanForCrisisKeywords } from '../../lib/crisisScanner';
-import { CampusFeeling, CheckInEntry, MOOD_CONFIGS, MoodLevel, PeerObservation } from '../../lib/types';
+import {
+  CampusFeeling,
+  CheckInEntry,
+  MoodLevel,
+  PeerObservation,
+  StudentSessionInfo,
+} from '../../lib/types';
 
 function CheckInForm() {
   const searchParams = useSearchParams();
@@ -39,8 +45,10 @@ function CheckInForm() {
   const [reflection, setReflection] = useState<string>('');
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
   const [submittedEntry, setSubmittedEntry] = useState<CheckInEntry | null>(null);
+  const [activeSession, setActiveSession] = useState<StudentSessionInfo | null>(null);
 
   // Sub-15s ergonomics timer
   const startTimeRef = useRef<number | null>(null);
@@ -112,7 +120,7 @@ function CheckInForm() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
@@ -137,23 +145,31 @@ function CheckInForm() {
     const elapsedSec = Math.max(0.5, Number((elapsedMs / 1000).toFixed(1)));
     setCompletionSeconds(elapsedSec);
 
-    const config = MOOD_CONFIGS[selectedMood];
-    const newEntry = saveCheckIn({
-      mood: selectedMood,
-      moodLabel: config.label,
-      moodEmoji: config.emoji,
-      campusFeeling,
-      peerObservation: peerObservation || 'prefer-not-to-say',
-      reflection: reflection.trim() || undefined,
-    });
+    setIsSubmitting(true);
+    try {
+      const { entry, session } = await submitCheckIn({
+        mood: selectedMood,
+        campusFeeling,
+        peerObservation: peerObservation || 'prefer-not-to-say',
+        reflection: reflection.trim() || undefined,
+        completionSeconds: elapsedSec,
+      });
 
-    setSubmittedEntry(newEntry);
-    setIsSubmitted(true);
+      setSubmittedEntry(entry);
+      setActiveSession(session);
+      setIsSubmitted(true);
 
-    // Ensure Tier 2 modal surfaces if acute distress wording is present on submit
-    if (scanForCrisisKeywords(reflection).triggered) {
-      setIsDemoCrisisTrigger(false);
-      setCrisisModalOpen(true);
+      // Ensure Tier 2 modal surfaces if acute distress wording is present on submit
+      if (scanForCrisisKeywords(reflection).triggered) {
+        setIsDemoCrisisTrigger(false);
+        setCrisisModalOpen(true);
+      }
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to save your check-in. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -191,7 +207,9 @@ function CheckInForm() {
                 Thank you for checking in!
               </h2>
               <p className="text-slate-500 text-sm mt-1">
-                Your daily check-in is saved in your browser storage.
+                {activeSession
+                  ? `Saved privately under your salted anonymous ID (${activeSession.pseudonym}).`
+                  : 'Your daily check-in has been saved anonymously.'}
               </p>
 
               {/* Sub-15s Ergonomics Completion Time Badge */}
@@ -479,10 +497,11 @@ function CheckInForm() {
                 <button
                   key="submit-checkin-btn"
                   type="submit"
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-violet-600 text-white text-xs font-extrabold shadow-md hover:shadow-lg transition-all cursor-pointer"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-violet-600 text-white text-xs font-extrabold shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-60"
                 >
                   <CheckCircle2 className="w-4 h-4 text-yellow-300" />
-                  <span>Submit Check-in</span>
+                  <span>{isSubmitting ? 'Saving...' : 'Submit Check-in'}</span>
                 </button>
               )}
             </div>

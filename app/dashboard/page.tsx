@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Sparkles,
   CheckCircle2,
   Trash2,
-  RotateCcw,
   PlusCircle,
   HelpCircle,
   LifeBuoy,
@@ -17,64 +16,131 @@ import {
   ExternalLink,
   MessageSquareHeart,
   X,
+  KeyRound,
+  Database,
+  RefreshCw,
 } from 'lucide-react';
 import MoodTrendChart from '../../components/MoodTrendChart';
+import AnonymousIdentityModal from '../../components/AnonymousIdentityModal';
 import {
-  clearAllCheckIns,
-  deleteCheckIn,
-  getCheckIns,
-  resetDemoData,
-  checkTier1LowMood,
-  simulateFourLowMoodDays,
-  getOrCreateStudentPseudonym,
-  getCounselorRequests,
-  createCounselorRequest,
-} from '../../lib/storage';
-import { CheckInEntry, CounselorRequest, MOOD_CONFIGS, MoodLevel } from '../../lib/types';
+  clearCheckIns,
+  fetchCheckIns,
+  fetchMyCounselorRequests,
+  removeCheckIn,
+  simulateTier1CheckIns,
+  submitCounselorRequest,
+} from '../../lib/apiClient';
+import { checkTier1LowMood } from '../../lib/storage';
+import {
+  CheckInEntry,
+  CounselorRequest,
+  MOOD_CONFIGS,
+  MoodLevel,
+  StudentSessionInfo,
+} from '../../lib/types';
 
 export default function DashboardPage() {
   const [entries, setEntries] = useState<CheckInEntry[]>([]);
-  const [pseudonym, setPseudonym] = useState<string>('Student #----');
+  const [session, setSession] = useState<StudentSessionInfo | null>(null);
   const [myRequests, setMyRequests] = useState<CounselorRequest[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [busyAction, setBusyAction] = useState<boolean>(false);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+
+  const [identityModalOpen, setIdentityModalOpen] = useState<boolean>(false);
   const [showBookingForm, setShowBookingForm] = useState<boolean>(false);
   const [topic, setTopic] = useState<string>('Academic Stress & Burnout');
   const [preference, setPreference] = useState<string>('Confidential 1-on-1 (Online)');
   const [studentNote, setStudentNote] = useState<string>('');
   const [justSubmittedId, setJustSubmittedId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const loadedEntries = getCheckIns();
-      setEntries(loadedEntries);
-      const pseudo = getOrCreateStudentPseudonym();
-      setPseudonym(pseudo);
-      const allReqs = getCounselorRequests();
-      setMyRequests(allReqs.filter((r) => r.isLiveUserRequest || r.pseudonym === pseudo));
-    }, 0);
-    return () => clearTimeout(timer);
+  const loadDashboard = useCallback(async () => {
+    try {
+      const [checkInsRes, reqsRes] = await Promise.all([
+        fetchCheckIns(),
+        fetchMyCounselorRequests(),
+      ]);
+      setEntries(checkInsRes.entries);
+      setSession(checkInsRes.session);
+      setMyRequests(reqsRes.requests);
+      setErrorBanner(null);
+    } catch (err) {
+      setErrorBanner(
+        err instanceof Error ? err.message : 'Unable to sync your anonymous session.'
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const handleDelete = (id: string) => {
-    const updated = deleteCheckIn(id);
-    setEntries(updated);
-  };
+  useEffect(() => {
+    let cancelled = false;
+    async function init() {
+      try {
+        const [checkInsRes, reqsRes] = await Promise.all([
+          fetchCheckIns(),
+          fetchMyCounselorRequests(),
+        ]);
+        if (cancelled) return;
+        setEntries(checkInsRes.entries);
+        setSession(checkInsRes.session);
+        setMyRequests(reqsRes.requests);
+        setErrorBanner(null);
+      } catch (err) {
+        if (cancelled) return;
+        setErrorBanner(
+          err instanceof Error ? err.message : 'Unable to sync your anonymous session.'
+        );
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void init();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const handleReset = () => {
-    const reset = resetDemoData();
-    setEntries(reset);
-  };
-
-  const handleSimulateLow = () => {
-    const simulated = simulateFourLowMoodDays();
-    setEntries(simulated);
-    if (simulated[0]?.reflection && !studentNote) {
-      setStudentNote(simulated[0].reflection);
+  const handleDelete = async (id: string) => {
+    setBusyAction(true);
+    try {
+      await removeCheckIn(id);
+      setEntries((prev) => prev.filter((item) => item.id !== id));
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to delete entry.');
+    } finally {
+      setBusyAction(false);
     }
   };
 
-  const handleClear = () => {
-    clearAllCheckIns();
-    setEntries([]);
+  const handleSimulateLow = async () => {
+    setBusyAction(true);
+    setErrorBanner(null);
+    try {
+      const { entries: simulated, session: updatedSession } = await simulateTier1CheckIns();
+      setEntries(simulated);
+      setSession(updatedSession);
+      if (simulated[0]?.reflection && !studentNote) {
+        setStudentNote(simulated[0].reflection);
+      }
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Simulation failed.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleClear = async () => {
+    setBusyAction(true);
+    setErrorBanner(null);
+    try {
+      await clearCheckIns();
+      setEntries([]);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to clear history.');
+    } finally {
+      setBusyAction(false);
+    }
   };
 
   const handleOpenBooking = () => {
@@ -84,21 +150,37 @@ export default function DashboardPage() {
     setShowBookingForm(true);
   };
 
-  const handleSubmitCounselorRequest = (e: React.FormEvent) => {
+  const handleSubmitCounselorRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    const latestMood = (entries[0]?.mood as MoodLevel) || 2;
-    const created = createCounselorRequest({
-      topic,
-      preference,
-      studentNote,
-      moodLevel: latestMood,
-    });
-    const allReqs = getCounselorRequests();
-    setMyRequests(allReqs.filter((r) => r.isLiveUserRequest || r.pseudonym === pseudonym));
-    setJustSubmittedId(created.id);
-    setShowBookingForm(false);
+    setBusyAction(true);
+    setErrorBanner(null);
+    try {
+      const latestMood = (entries[0]?.mood as MoodLevel) || 2;
+      const { request: created, session: updatedSession } = await submitCounselorRequest({
+        topic,
+        preference,
+        studentNote,
+        moodLevel: latestMood,
+        triggerSource: 'tier1_soft_nudge',
+      });
+      setSession(updatedSession);
+      setMyRequests((prev) => [created, ...prev]);
+      setJustSubmittedId(created.id);
+      setShowBookingForm(false);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to submit request.');
+    } finally {
+      setBusyAction(false);
+    }
   };
 
+  const handleSessionChanged = async (newSession: StudentSessionInfo) => {
+    setSession(newSession);
+    setLoading(true);
+    await loadDashboard();
+  };
+
+  const pseudonym = session?.pseudonym || 'Student #----';
   const todayStr = new Date().toISOString().split('T')[0];
   const todayEntry = entries.find((e) => e.date === todayStr);
 
@@ -114,20 +196,36 @@ export default function DashboardPage() {
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               My Progress
             </h1>
-            <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-50 border border-violet-200 text-[11px] font-mono font-bold text-violet-800"
-              title="Salted cryptographic pseudonym stored locally — no real name or student ID is collected"
+
+            <button
+              type="button"
+              onClick={() => setIdentityModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-50 border border-violet-200 text-[11px] font-mono font-bold text-violet-800 hover:bg-violet-100 transition-colors cursor-pointer"
+              title="Click to view your salted cryptographic UUID & cross-device recovery code"
             >
-              <Lock className="w-3 h-3 text-violet-600" />
+              <KeyRound className="w-3 h-3 text-violet-600" />
               <span>ID: {pseudonym}</span>
-            </span>
+            </button>
+
+            {session && (
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                  session.storageMode === 'supabase'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                }`}
+              >
+                <Database className="w-3 h-3" />
+                <span>{session.storageMode === 'supabase' ? 'Supabase Cloud' : 'Local Server DB'}</span>
+              </span>
+            )}
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Your 7-day personal energy rhythm and check-in history.
+            Your 7-day personal energy rhythm, synced securely under a salted anonymous token.
           </p>
         </div>
 
-        {/* Demo helpers for GLB300 presentation */}
+        {/* Actions */}
         <div className="flex items-center gap-2 flex-wrap">
           <Link
             href="/check-in"
@@ -138,30 +236,49 @@ export default function DashboardPage() {
           </Link>
 
           <button
+            type="button"
+            disabled={busyAction}
             onClick={handleSimulateLow}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition-colors cursor-pointer"
-            title="Simulate 4 consecutive low mood days to test the Tier 1 Rule"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50"
+            title="Seed 4 consecutive low-mood days in the backend to test the Tier 1 Rule"
           >
             <Zap className="w-3.5 h-3.5 text-amber-600" />
             <span>Test Tier 1 Rule</span>
           </button>
 
           <button
-            onClick={handleReset}
+            type="button"
+            disabled={loading}
+            onClick={() => void loadDashboard()}
             className="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
-            title="Reset to default demo data"
+            title="Refresh from server"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
+
+      {errorBanner && (
+        <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between gap-2">
+          <span>{errorBanner}</span>
+          <button
+            type="button"
+            onClick={() => setErrorBanner(null)}
+            className="text-rose-700 font-bold px-2 py-0.5 rounded-md cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* TODAY'S STATUS CARD */}
       <div className="bg-white rounded-3xl p-5 sm:p-6 border border-purple-100 shadow-xs flex items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div
             className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0 ${
-              todayEntry ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-400'
+              todayEntry
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'bg-slate-100 text-slate-400'
             }`}
           >
             {todayEntry ? todayEntry.moodEmoji : '🌱'}
@@ -171,7 +288,9 @@ export default function DashboardPage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
               Today&apos;s Status
             </span>
-            {todayEntry ? (
+            {loading ? (
+              <p className="text-sm text-slate-400 font-medium">Syncing your anonymous session...</p>
+            ) : todayEntry ? (
               <p className="text-sm font-bold text-slate-800">
                 Checked in at {todayEntry.time} —{' '}
                 <span className="text-violet-700">
@@ -208,7 +327,7 @@ export default function DashboardPage() {
         <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 rounded-3xl p-5 sm:p-6 shadow-sm animate-pop-in space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[11px] font-black uppercase tracking-wider bg-amber-200/90 text-amber-950 px-2.5 py-0.5 rounded-full">
-              Tier 1 Soft-Nudge • 4 Consecutive Low-Mood Days
+              Tier 1 Soft-Nudge • 4 Consecutive Low-Mood Entries
             </span>
             <span className="text-[11px] font-mono font-bold text-amber-900 bg-white/70 px-2.5 py-0.5 rounded-full border border-amber-200">
               Pseudonym: {pseudonym}
@@ -221,9 +340,9 @@ export default function DashboardPage() {
               Taking care of yourself matters 💛
             </h3>
             <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-              We noticed your last 4 reflections indicate your mood and energy have been lower than usual.
-              University coursework and life transitions can feel heavy. Would you like to send an{' '}
-              <strong>anonymous consultation request</strong> to a campus counselor under your pseudonym (
+              We noticed your last 4 reflections indicate your mood and energy have been lower than
+              usual. Would you like to send an <strong>anonymous consultation request</strong> to a
+              campus counselor under your salted pseudonym (
               <span className="font-mono font-bold text-amber-900">{pseudonym}</span>)?
             </p>
           </div>
@@ -244,11 +363,11 @@ export default function DashboardPage() {
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-amber-300 text-amber-900 font-bold text-xs hover:bg-amber-100/60 transition-colors"
               >
                 <LifeBuoy className="w-3.5 h-3.5 text-amber-600" />
-                <span>View Self-Care & Helplines</span>
+                <span>View Self-Care &amp; Helplines</span>
               </Link>
 
               <span className="text-[11px] text-amber-800/80">
-                100% voluntary & confidential • Appears live in Counselor Demo
+                100% voluntary &amp; confidential • Persisted securely for Counselor Portal
               </span>
             </div>
           ) : (
@@ -283,9 +402,11 @@ export default function DashboardPage() {
                     onChange={(e) => setTopic(e.target.value)}
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 font-medium focus:border-violet-500 focus:bg-white outline-none"
                   >
-                    <option value="Academic Stress & Burnout">Academic Stress & Burnout</option>
-                    <option value="Feeling Isolated or Disconnected">Feeling Isolated or Disconnected</option>
-                    <option value="Sleep & Energy Exhaustion">Sleep & Energy Exhaustion</option>
+                    <option value="Academic Stress & Burnout">Academic Stress &amp; Burnout</option>
+                    <option value="Feeling Isolated or Disconnected">
+                      Feeling Isolated or Disconnected
+                    </option>
+                    <option value="Sleep & Energy Exhaustion">Sleep &amp; Energy Exhaustion</option>
                     <option value="General Well-Being Check-in">General Well-Being Check-in</option>
                   </select>
                 </div>
@@ -299,8 +420,12 @@ export default function DashboardPage() {
                     onChange={(e) => setPreference(e.target.value)}
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 font-medium focus:border-violet-500 focus:bg-white outline-none"
                   >
-                    <option value="Confidential 1-on-1 (Online)">Confidential 1-on-1 (Online)</option>
-                    <option value="In-Person (Student Center Rm 204)">In-Person (Student Center Rm 204)</option>
+                    <option value="Confidential 1-on-1 (Online)">
+                      Confidential 1-on-1 (Online)
+                    </option>
+                    <option value="In-Person (AGU PDRM Office)">
+                      In-Person (AGU PDRM Office)
+                    </option>
                     <option value="Anonymous Async Text Chat">Anonymous Async Text Chat</option>
                   </select>
                 </div>
@@ -338,10 +463,11 @@ export default function DashboardPage() {
                   </button>
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold shadow-xs hover:shadow-md transition-all cursor-pointer"
+                    disabled={busyAction}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold shadow-xs hover:shadow-md transition-all cursor-pointer disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>Send Request to Counselor</span>
+                    <span>{busyAction ? 'Sending...' : 'Send Request to Counselor'}</span>
                   </button>
                 </div>
               </div>
@@ -350,7 +476,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* LIVE COUNSELOR REQUEST TRACKER (IF STUDENT SENT ANY REQUEST) */}
+      {/* LIVE COUNSELOR REQUEST TRACKER */}
       {myRequests.length > 0 && (
         <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-violet-200 shadow-xs space-y-3 animate-pop-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
@@ -363,7 +489,7 @@ export default function DashboardPage() {
                   My Anonymous Support Requests ({myRequests.length})
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Synced live with the Counselor Demo queue under <strong>{pseudonym}</strong>
+                  Synced with the Counselor Triage Desk under <strong>{pseudonym}</strong>
                 </p>
               </div>
             </div>
@@ -372,19 +498,18 @@ export default function DashboardPage() {
               href="/counselor-demo"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-50 border border-violet-200 text-violet-800 font-bold text-xs hover:bg-violet-100 transition-colors"
             >
-              <span>View in Counselor Demo</span>
+              <span>Counselor Portal</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           {justSubmittedId && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>
-                  <strong>Request sent!</strong> Open the Counselor Demo page to see your request at the top of the intake queue.
-                </span>
-              </div>
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>
+                <strong>Request saved!</strong> On-duty counselors can now review and schedule your
+                slot under {pseudonym}.
+              </span>
             </div>
           )}
 
@@ -436,22 +561,26 @@ export default function DashboardPage() {
           <h3 className="text-base font-bold text-slate-900">Previous Check-ins</h3>
           {entries.length > 0 && (
             <button
+              type="button"
+              disabled={busyAction}
               onClick={handleClear}
-              className="text-xs text-slate-400 hover:text-rose-600 flex items-center gap-1 transition-colors"
+              className="text-xs text-slate-400 hover:text-rose-600 flex items-center gap-1 transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear History</span>
+              <span>Clear My History</span>
             </button>
           )}
         </div>
 
-        {entries.length === 0 ? (
+        {loading ? (
+          <p className="text-center py-8 text-xs text-slate-400">Loading check-in history...</p>
+        ) : entries.length === 0 ? (
           <p className="text-center py-8 text-xs text-slate-400">
-            No check-in entries yet. Complete a check-in to see your history!
+            No check-in entries yet. Complete a check-in to see your 7-day energy rhythm!
           </p>
         ) : (
           <div className="space-y-2.5">
-            {entries.slice(0, 7).map((item) => {
+            {entries.slice(0, 10).map((item) => {
               const config = MOOD_CONFIGS[item.mood as MoodLevel] || MOOD_CONFIGS[3];
               return (
                 <div
@@ -468,6 +597,11 @@ export default function DashboardPage() {
                         <span className="text-slate-400 text-[11px]">
                           {item.displayDate} at {item.time}
                         </span>
+                        {typeof item.completionSeconds === 'number' && (
+                          <span className="text-[10px] font-mono bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded-md border border-emerald-200">
+                            {item.completionSeconds}s
+                          </span>
+                        )}
                       </div>
                       {item.reflection && (
                         <p className="text-slate-600 italic truncate max-w-md mt-0.5">
@@ -478,8 +612,10 @@ export default function DashboardPage() {
                   </div>
 
                   <button
+                    type="button"
+                    disabled={busyAction}
                     onClick={() => handleDelete(item.id)}
-                    className="text-slate-300 hover:text-rose-500 p-1.5 rounded-lg transition-colors shrink-0"
+                    className="text-slate-300 hover:text-rose-500 p-1.5 rounded-lg transition-colors shrink-0 cursor-pointer"
                     title="Delete entry"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -496,6 +632,14 @@ export default function DashboardPage() {
         <HelpCircle className="w-3.5 h-3.5 text-slate-300" />
         <span>For personal self-reflection only. Not a medical or diagnostic score.</span>
       </div>
+
+      {/* Anonymous Token & Recovery Code Modal */}
+      <AnonymousIdentityModal
+        isOpen={identityModalOpen}
+        onClose={() => setIdentityModalOpen(false)}
+        session={session}
+        onSessionChanged={handleSessionChanged}
+      />
     </div>
   );
 }
