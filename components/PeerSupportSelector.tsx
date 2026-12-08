@@ -93,10 +93,10 @@ export default function PeerSupportSelector({ value, onSelect }: PeerSupportSele
                 <li>Offering to share class notes or form an informal study group.</li>
                 <li>Letting them know that campus counseling services are available and confidential.</li>
               </ul>
-              <div className="pt-1.5 flex items-center gap-1.5 text-xs text-purple-700 font-medium">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <div className="pt-1.5 flex items-start gap-1.5 text-xs text-purple-700 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <span>
-                  Reminder: This check-in does not report, track, or notify anyone. You are an empathetic peer, not an emergency dispatcher.
+                  <strong>Anonymous Peer Signal (SDG 16):</strong> Selecting &quot;Yes&quot; shares a name-free campus isolation indicator with counselors so supportive outreach can happen early. No classmate names, student IDs, or disciplinary reports are ever collected.
                 </span>
               </div>
             </div>

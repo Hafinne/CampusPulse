@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   PhoneCall,
@@ -10,7 +10,11 @@ import {
   LifeBuoy,
   Clock,
   Lock,
+  BellRing,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
+import { dispatchCrisisAlert } from '../lib/apiClient';
 
 interface CrisisHotlineModalProps {
   isOpen: boolean;
@@ -23,16 +27,39 @@ export default function CrisisHotlineModal({
   onClose,
   isDemoTrigger = false,
 }: CrisisHotlineModalProps) {
+  const [alsoCallback, setAlsoCallback] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [dispatchedPseudonym, setDispatchedPseudonym] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
   if (!isOpen) return null;
+
+  const handleDispatchAlert = async () => {
+    setSending(true);
+    setErrorMsg(null);
+    try {
+      const res = await dispatchCrisisAlert({
+        source: isDemoTrigger ? 'tier2_demo_preview' : 'crisis_modal_escalation',
+        alsoRequestCallback: alsoCallback,
+      });
+      setDispatchedPseudonym(res.session.pseudonym);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to send alert right now. Please call 112 or Alo 183 directly.'
+      );
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm animate-pop-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm animate-pop-in overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="crisis-modal-title"
     >
-      <div className="relative w-full max-w-lg bg-white rounded-3xl border-2 border-rose-300 shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-lg bg-white rounded-3xl border-2 border-rose-300 shadow-2xl overflow-hidden my-auto">
         {/* Top Emergency Header */}
         <div className="bg-gradient-to-r from-rose-600 via-red-600 to-rose-500 p-5 sm:p-6 text-white">
           <div className="flex items-start justify-between gap-3">
@@ -132,17 +159,65 @@ export default function CrisisHotlineModal({
               </a>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-violet-50/70 border border-violet-200 flex items-start gap-2.5 text-xs">
-              <HeartHandshake className="w-4 h-4 text-violet-600 shrink-0 mt-0.5" />
-              <div className="text-slate-700">
-                <strong className="text-violet-950 block">
-                  Campus Counseling Center (PDRM)
-                </strong>
-                <span>
-                  On-duty campus counselors are available for confidential walk-ins and referrals
-                  (Student Center, Mon–Fri 09:00–17:00).
-                </span>
+            {/* Secure Pseudonymous On-Duty Counselor Alert Box */}
+            <div className="p-4 rounded-2xl bg-violet-50/80 border-2 border-violet-200 space-y-2.5 text-xs">
+              <div className="flex items-start gap-2.5">
+                <HeartHandshake className="w-4 h-4 text-violet-700 shrink-0 mt-0.5" />
+                <div className="text-slate-700">
+                  <strong className="text-violet-950 block">
+                    Alert On-Duty Campus Counselor (Pseudonymous Tier 2 Protocol)
+                  </strong>
+                  <span>
+                    Securely notify on-duty AGU PDRM counselors under your salted anonymous ID
+                    (zero real name or student number transmitted).
+                  </span>
+                </div>
               </div>
+
+              {dispatchedPseudonym ? (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start gap-2 animate-pop-in">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <div>
+                    <strong>Alert dispatched under {dispatchedPseudonym}.</strong> On-duty campus
+                    counselors now see a priority Tier 2 alert on their Triage Desk.
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2 pt-1">
+                  <label className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={alsoCallback}
+                      onChange={(e) => setAlsoCallback(e.target.checked)}
+                      className="rounded border-violet-300 text-violet-600 focus:ring-violet-500"
+                    />
+                    <span>
+                      Also add an urgent priority consultation slot to the counselor triage queue
+                    </span>
+                  </label>
+
+                  {errorMsg && (
+                    <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] flex items-center gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{errorMsg}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={sending}
+                    onClick={handleDispatchAlert}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs shadow-sm hover:bg-rose-700 transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    <BellRing className="w-4 h-4" />
+                    <span>
+                      {sending
+                        ? 'Notifying On-Duty Counselor...'
+                        : 'Alert On-Duty Counselor Anonymously'}
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -150,9 +225,9 @@ export default function CrisisHotlineModal({
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-500 flex items-start gap-2">
             <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
             <span>
-              <strong>Client-side safety check:</strong> This prompt was triggered locally in your
-              browser. CampusPulse does not replace professional counseling or automatically track
-              your identity.
+              <strong>Client-side keyword check:</strong> Crisis detection runs locally in your
+              browser. If you alert counselors, only your salted pseudonym is shared — never your
+              real name or student ID.
             </span>
           </div>
 

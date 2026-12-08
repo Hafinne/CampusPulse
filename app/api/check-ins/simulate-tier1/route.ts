@@ -6,13 +6,15 @@ import {
   SESSION_MAX_AGE_STUDENT_SEC,
 } from '../../../../lib/server/session';
 import { seedFourLowMoodDays } from '../../../../lib/server/repository';
+import { evaluateTier1Status } from '../../../../lib/triage';
 
 export async function POST() {
   try {
     const { session, cookieToken } = await getOrCreateStudentSession();
     const entries = await seedFourLowMoodDays(session.studentId);
+    const tier1 = evaluateTier1Status(entries);
 
-    const res = NextResponse.json({ entries, session });
+    const res = NextResponse.json({ entries, session, tier1 });
     if (cookieToken) {
       res.cookies.set(
         STUDENT_COOKIE_NAME,

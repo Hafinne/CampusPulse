@@ -1,4 +1,5 @@
 import { CheckInEntry, CounselorRequest, MOOD_CONFIGS, MoodLevel, RequestStatus } from './types';
+import { evaluateTier1Status } from './triage';
 
 const STORAGE_KEY = 'campuspulse_demo_checkins_v1';
 const PSEUDONYM_KEY = 'campuspulse_student_pseudonym_v1';
@@ -16,6 +17,8 @@ export const INITIAL_COUNSELOR_REQUESTS: CounselorRequest[] = [
     moodLevel: 2,
     moodEmoji: '🙁',
     status: 'Pending Review',
+    priorityScore: 62,
+    priorityTier: 'High',
     studentNote:
       'Overwhelmed with engineering deadlines and finding it hard to sleep before lab exams. Looking for study-break strategies.',
   },
@@ -29,6 +32,8 @@ export const INITIAL_COUNSELOR_REQUESTS: CounselorRequest[] = [
     moodLevel: 2,
     moodEmoji: '🙁',
     status: 'Scheduled',
+    priorityScore: 62,
+    priorityTier: 'High',
     scheduledSlot: 'Thu, 14:30 • Student Center Rm 204',
     studentNote:
       'Moved from out-of-town, feeling disconnected from dorm peers. Want to learn about campus social groups.',
@@ -43,6 +48,8 @@ export const INITIAL_COUNSELOR_REQUESTS: CounselorRequest[] = [
     moodLevel: 3,
     moodEmoji: '😐',
     status: 'Completed',
+    priorityScore: 39,
+    priorityTier: 'Standard',
     studentNote:
       'Attended the stress-reduction group session in library pod B. Follow-up materials delivered.',
   },
@@ -239,10 +246,7 @@ export function clearAllCheckIns(): void {
  * Fictional demonstration rule pending psychology-team review. Non-diagnostic.
  */
 export function checkTier1LowMood(entries: CheckInEntry[]): boolean {
-  if (!entries || entries.length < 4) return false;
-  // Check the most recent 4 entries
-  const recentFour = entries.slice(0, 4);
-  return recentFour.every((e) => typeof e.mood === 'number' && e.mood <= 2);
+  return evaluateTier1Status(entries).triggered;
 }
 
 /**
@@ -314,6 +318,8 @@ export function createCounselorRequest(input: {
     moodLevel: input.moodLevel,
     moodEmoji: moodConfig.emoji,
     status: 'Pending Review',
+    priorityScore: 62,
+    priorityTier: 'High',
     studentNote:
       input.studentNote.trim() ||
       'Tier 1 Soft-Nudge referral initiated after 4 consecutive low-mood check-ins.',

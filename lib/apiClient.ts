@@ -4,11 +4,16 @@ import {
   CheckInEntry,
   CounselorRequest,
   CounselorSessionInfo,
+  CrisisAlert,
+  CrisisAlertStatus,
   MoodLevel,
   PeerObservation,
+  PeerSignalItem,
+  QueueCapacityMetrics,
   RequestStatus,
   StorageMode,
   StudentSessionInfo,
+  Tier1Evaluation,
   TriggerSource,
 } from './types';
 
@@ -101,6 +106,7 @@ export async function rotateAnonymousSession(): Promise<StudentSessionInfo> {
 export async function fetchCheckIns(): Promise<{
   entries: CheckInEntry[];
   session: StudentSessionInfo;
+  tier1: Tier1Evaluation;
 }> {
   const res = await fetch('/api/check-ins', {
     method: 'GET',
@@ -110,6 +116,7 @@ export async function fetchCheckIns(): Promise<{
   const data = await parseJson<{
     entries: CheckInEntry[];
     session: StudentSessionInfo;
+    tier1: Tier1Evaluation;
   }>(res);
   captureRecoveryCode(data.session);
   return data;
@@ -121,7 +128,11 @@ export async function submitCheckIn(input: {
   peerObservation: PeerObservation;
   reflection?: string;
   completionSeconds?: number;
-}): Promise<{ entry: CheckInEntry; session: StudentSessionInfo }> {
+}): Promise<{
+  entry: CheckInEntry;
+  session: StudentSessionInfo;
+  tier1: Tier1Evaluation;
+}> {
   const res = await fetch('/api/check-ins', {
     method: 'POST',
     credentials: 'include',
@@ -131,6 +142,7 @@ export async function submitCheckIn(input: {
   const data = await parseJson<{
     entry: CheckInEntry;
     session: StudentSessionInfo;
+    tier1: Tier1Evaluation;
   }>(res);
   captureRecoveryCode(data.session);
   return data;
@@ -155,6 +167,7 @@ export async function clearCheckIns(): Promise<void> {
 export async function simulateTier1CheckIns(): Promise<{
   entries: CheckInEntry[];
   session: StudentSessionInfo;
+  tier1: Tier1Evaluation;
 }> {
   const res = await fetch('/api/check-ins/simulate-tier1', {
     method: 'POST',
@@ -162,6 +175,36 @@ export async function simulateTier1CheckIns(): Promise<{
   });
   const data = await parseJson<{
     entries: CheckInEntry[];
+    session: StudentSessionInfo;
+    tier1: Tier1Evaluation;
+  }>(res);
+  captureRecoveryCode(data.session);
+  return data;
+}
+
+// -----------------------------------------------------------------------------
+// Tier 2 Crisis Escalation (Student Side -> On-Duty Counselor Alert)
+// -----------------------------------------------------------------------------
+export async function dispatchCrisisAlert(input?: {
+  source?: string;
+  alsoRequestCallback?: boolean;
+  preference?: string;
+}): Promise<{
+  alert: CrisisAlert;
+  deduplicated: boolean;
+  callbackRequest: CounselorRequest | null;
+  session: StudentSessionInfo;
+}> {
+  const res = await fetch('/api/crisis-alerts', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input || {}),
+  });
+  const data = await parseJson<{
+    alert: CrisisAlert;
+    deduplicated: boolean;
+    callbackRequest: CounselorRequest | null;
     session: StudentSessionInfo;
   }>(res);
   captureRecoveryCode(data.session);
@@ -244,7 +287,10 @@ export async function logoutCounselor(): Promise<void> {
 
 export async function fetchCounselorDesk(): Promise<{
   requests: CounselorRequest[];
+  crisisAlerts: CrisisAlert[];
+  peerSignals: PeerSignalItem[];
   metrics: CampusAggregateMetrics;
+  queueCapacity: QueueCapacityMetrics;
   storageMode: StorageMode;
   counselor: { displayName: string; authMode: 'supabase' | 'passcode' };
 }> {
@@ -267,4 +313,30 @@ export async function patchCounselorRequest(
     body: JSON.stringify(input),
   });
   return parseJson<{ request: CounselorRequest }>(res);
+}
+
+export async function patchCrisisAlert(
+  id: string,
+  status: CrisisAlertStatus
+): Promise<{ alert: CrisisAlert }> {
+  const res = await fetch(`/api/counselor/crisis-alerts/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  });
+  return parseJson<{ alert: CrisisAlert }>(res);
+}
+
+export async function patchPeerSignal(
+  id: string,
+  reviewed: boolean
+): Promise<{ signal: PeerSignalItem }> {
+  const res = await fetch(`/api/counselor/peer-signals/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reviewed }),
+  });
+  return parseJson<{ signal: PeerSignalItem }>(res);
 }

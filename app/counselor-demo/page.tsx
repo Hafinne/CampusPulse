@@ -18,6 +18,11 @@ import {
   Mail,
   AlertCircle,
   Timer,
+  BellRing,
+  Activity,
+  Eye,
+  CheckCheck,
+  Gauge,
 } from 'lucide-react';
 import {
   fetchCounselorAuth,
@@ -25,12 +30,37 @@ import {
   loginCounselor,
   logoutCounselor,
   patchCounselorRequest,
+  patchCrisisAlert,
+  patchPeerSignal,
 } from '../../lib/apiClient';
 import {
   CampusAggregateMetrics,
   CounselorRequest,
   CounselorSessionInfo,
+  CrisisAlert,
+  CrisisAlertStatus,
+  PeerSignalItem,
+  PriorityTier,
+  QueueCapacityMetrics,
 } from '../../lib/types';
+
+function priorityBadgeClass(tier: PriorityTier): string {
+  if (tier === 'Urgent') return 'bg-rose-100 text-rose-800 border-rose-300';
+  if (tier === 'High') return 'bg-amber-100 text-amber-900 border-amber-300';
+  return 'bg-slate-100 text-slate-700 border-slate-200';
+}
+
+function triggerLabel(source?: CounselorRequest['triggerSource']): string {
+  if (source === 'tier2_crisis') return 'Tier 2 Crisis';
+  if (source === 'tier1_soft_nudge') return 'Tier 1 Soft-Nudge';
+  return 'Voluntary';
+}
+
+function alertSourceLabel(source: string): string {
+  if (source === 'micro_vent_keyword') return 'Micro-Vent Crisis Keyword';
+  if (source === 'tier2_demo_preview') return 'Tier 2 Demo Escalation';
+  return '24/7 Hotline Modal Escalation';
+}
 
 export default function CounselorDemoPage() {
   const [auth, setAuth] = useState<CounselorSessionInfo | null>(null);
@@ -47,7 +77,10 @@ export default function CounselorDemoPage() {
 
   // Desk data state
   const [requests, setRequests] = useState<CounselorRequest[]>([]);
+  const [crisisAlerts, setCrisisAlerts] = useState<CrisisAlert[]>([]);
+  const [peerSignals, setPeerSignals] = useState<PeerSignalItem[]>([]);
   const [metrics, setMetrics] = useState<CampusAggregateMetrics | null>(null);
+  const [queueCapacity, setQueueCapacity] = useState<QueueCapacityMetrics | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<CounselorRequest | null>(null);
   const [filter, setFilter] = useState<'all' | 'Pending Review' | 'Scheduled'>('all');
   const [slotInput, setSlotInput] = useState<string>('Tomorrow, 14:00 • Online / AGU PDRM');
@@ -60,7 +93,10 @@ export default function CounselorDemoPage() {
     try {
       const data = await fetchCounselorDesk();
       setRequests(data.requests);
+      setCrisisAlerts(data.crisisAlerts);
+      setPeerSignals(data.peerSignals);
       setMetrics(data.metrics);
+      setQueueCapacity(data.queueCapacity);
       setSelectedRequest((prev) => {
         if (prev) {
           const match = data.requests.find((r) => r.id === prev.id);
@@ -121,8 +157,11 @@ export default function CounselorDemoPage() {
       storageMode: prev?.storageMode || 'local-file',
     }));
     setRequests([]);
+    setCrisisAlerts([]);
+    setPeerSignals([]);
     setSelectedRequest(null);
     setMetrics(null);
+    setQueueCapacity(null);
     setFeedbackBanner(null);
   };
 
@@ -143,6 +182,7 @@ export default function CounselorDemoPage() {
       setFeedbackBanner(
         `Consultation scheduled for ${updatedItem.pseudonym} (${chosenSlot}). Synced live to Student Dashboard!`
       );
+      void loadDesk();
     } catch (err) {
       setFeedbackBanner(err instanceof Error ? err.message : 'Failed to schedule slot.');
     } finally {
@@ -160,8 +200,41 @@ export default function CounselorDemoPage() {
       setRequests((prev) => prev.map((r) => (r.id === updatedItem.id ? updatedItem : r)));
       setSelectedRequest(updatedItem);
       setFeedbackBanner(`Marked ${updatedItem.pseudonym}'s request as Completed.`);
+      void loadDesk();
     } catch (err) {
       setFeedbackBanner(err instanceof Error ? err.message : 'Failed to update case.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleUpdateAlert = async (alertId: string, status: CrisisAlertStatus) => {
+    setUpdating(true);
+    try {
+      const { alert: updated } = await patchCrisisAlert(alertId, status);
+      setCrisisAlerts((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      setFeedbackBanner(`Tier 2 alert for ${updated.pseudonym} marked as ${updated.status}.`);
+      void loadDesk();
+    } catch (err) {
+      setFeedbackBanner(err instanceof Error ? err.message : 'Failed to update alert.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleTogglePeerSignal = async (signal: PeerSignalItem) => {
+    setUpdating(true);
+    try {
+      const { signal: updated } = await patchPeerSignal(signal.id, !signal.reviewed);
+      setPeerSignals((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+      setFeedbackBanner(
+        updated.reviewed
+          ? 'Anonymous Peer Signal marked as reviewed.'
+          : 'Anonymous Peer Signal reopened for review.'
+      );
+      void loadDesk();
+    } catch (err) {
+      setFeedbackBanner(err instanceof Error ? err.message : 'Failed to update peer signal.');
     } finally {
       setUpdating(false);
     }
@@ -197,11 +270,10 @@ export default function CounselorDemoPage() {
             </h1>
             <p className="text-xs text-slate-500 leading-relaxed">
               Protected by HTTP-only signed sessions &amp; RBAC. Only authorized campus counseling
-              personnel may access voluntary pseudonymous referrals.
+              personnel may access voluntary pseudonymous referrals, Tier 2 alerts, and Peer Signals.
             </p>
           </div>
 
-          {/* Auth Mode Switch */}
           <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 text-xs font-bold">
             <button
               type="button"
@@ -321,8 +393,11 @@ export default function CounselorDemoPage() {
     );
   }
 
+  const openAlerts = crisisAlerts.filter((a) => a.status === 'Open');
+  const unreviewedSignalsCount = peerSignals.filter((s) => !s.reviewed).length;
+
   return (
-    <div className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-6">
+    <div className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-6">
       {/* Top Bar */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
@@ -371,20 +446,119 @@ export default function CounselorDemoPage() {
         </div>
       </div>
 
+      {/* LIVE TIER 2 CRISIS ALERT ZONE (TOP PRIORITY) */}
+      {crisisAlerts.length > 0 && (
+        <div
+          className={`rounded-3xl p-5 sm:p-6 border-2 space-y-3 ${
+            openAlerts.length > 0
+              ? 'bg-rose-50 border-rose-400 shadow-md'
+              : 'bg-white border-slate-200'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <div
+                className={`p-2 rounded-xl ${
+                  openAlerts.length > 0
+                    ? 'bg-rose-600 text-white animate-pulse'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                <BellRing className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-black text-slate-900">
+                  Tier 2 Acute Crisis Escalation Alerts ({openAlerts.length} Open)
+                </h2>
+                <p className="text-[11px] text-slate-600">
+                  Pseudonymous emergency alerts triggered by acute distress keywords or 24/7 hotline
+                  escalation.
+                </p>
+              </div>
+            </div>
+
+            {openAlerts.length > 0 && (
+              <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-rose-600 text-white">
+                Immediate Review Required
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            {crisisAlerts.slice(0, 6).map((alert) => (
+              <div
+                key={alert.id}
+                className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+                  alert.status === 'Open'
+                    ? 'bg-white border-rose-300'
+                    : alert.status === 'Acknowledged'
+                    ? 'bg-amber-50/60 border-amber-200'
+                    : 'bg-slate-50 border-slate-200 opacity-75'
+                }`}
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono font-black text-rose-700">{alert.pseudonym}</span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        alert.status === 'Open'
+                          ? 'bg-rose-100 text-rose-800'
+                          : alert.status === 'Acknowledged'
+                          ? 'bg-amber-100 text-amber-900'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {alert.status}
+                    </span>
+                    <span className="text-slate-500 text-[11px]">
+                      • {alertSourceLabel(alert.source)}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">Triggered {alert.timeAgo}</p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {alert.status === 'Open' && (
+                    <button
+                      type="button"
+                      disabled={updating}
+                      onClick={() => void handleUpdateAlert(alert.id, 'Acknowledged')}
+                      className="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-bold text-[11px] hover:bg-amber-600 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      Acknowledge
+                    </button>
+                  )}
+                  {alert.status !== 'Resolved' && (
+                    <button
+                      type="button"
+                      disabled={updating}
+                      onClick={() => void handleUpdateAlert(alert.id, 'Resolved')}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-[11px] hover:bg-emerald-700 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      Mark Resolved
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Header Banner */}
       <div className="bg-violet-50 border-2 border-violet-200 rounded-3xl p-5 sm:p-6 text-slate-900 space-y-2">
         <div className="flex items-center gap-2 flex-wrap">
           <ShieldAlert className="w-5 h-5 text-violet-700 shrink-0" />
           <span className="text-xs font-black uppercase tracking-wider bg-violet-200 text-violet-950 px-2 py-0.5 rounded-md">
-            Authenticated Counselor Portal • Live Backend Sync
+            Weighted Triage &amp; Queue Desk • Psychology + IE Operations Model
           </span>
         </div>
         <h1 className="text-xl sm:text-2xl font-black">
           University Counselor Triage &amp; Referral Desk
         </h1>
         <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-          All metrics and voluntary referrals below are computed live from anonymized student
-          records under salted cryptographic UUIDs. Zero student names or ID numbers are exposed.
+          Requests are prioritized automatically using weighted mood severity, trigger tier, and
+          waiting-time aging. All student data remains strictly pseudonymous under salted UUIDs.
         </p>
       </div>
 
@@ -404,42 +578,71 @@ export default function CounselorDemoPage() {
         </div>
       )}
 
-      {/* LIVE Campus Climate Aggregate Metrics */}
+      {/* LIVE Campus Climate + IE Queue Capacity Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white p-4 rounded-2xl border border-purple-100 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">
-            Active Support Queue
+        <div className="bg-white p-4 rounded-2xl border border-purple-100 shadow-xs space-y-1.5">
+          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1">
+            <Gauge className="w-3.5 h-3.5 text-violet-600" />
+            <span>Counseling Capacity</span>
           </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-slate-900">{requests.length}</span>
-            <span className="text-xs text-violet-700 font-bold">
-              {requests.filter((r) => r.status === 'Pending Review').length} pending
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-black text-slate-900">
+              {queueCapacity?.utilizationPct ?? 0}%
+            </span>
+            <span
+              className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                queueCapacity?.capacityStatus === 'High Demand'
+                  ? 'bg-rose-100 text-rose-800'
+                  : queueCapacity?.capacityStatus === 'Moderate Load'
+                  ? 'bg-amber-100 text-amber-800'
+                  : 'bg-emerald-100 text-emerald-800'
+              }`}
+            >
+              {queueCapacity?.capacityStatus ?? 'Optimal'}
             </span>
           </div>
-          <span className="text-[11px] text-slate-400">
-            {metrics?.activeStudents ?? 0} active anonymous students
+          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full ${
+                queueCapacity?.capacityStatus === 'High Demand'
+                  ? 'bg-rose-500'
+                  : queueCapacity?.capacityStatus === 'Moderate Load'
+                  ? 'bg-amber-500'
+                  : 'bg-emerald-500'
+              }`}
+              style={{ width: `${queueCapacity?.utilizationPct ?? 0}%` }}
+            />
+          </div>
+          <span className="text-[11px] text-slate-500 block">
+            Est. wait: <strong>{queueCapacity?.estimatedWaitLabel ?? 'Immediate'}</strong>
           </span>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-purple-100 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">
-            Average Campus Energy
+          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1">
+            <Activity className="w-3.5 h-3.5 text-violet-600" />
+            <span>Avg Energy &amp; Triage</span>
           </span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-2xl font-black text-slate-900">
               {metrics?.averageMood !== null && metrics?.averageMood !== undefined
-                ? `${metrics.averageMood} / 5.0`
+                ? `${metrics.averageMood} / 5`
                 : '—'}
             </span>
+            {metrics?.averageTriageScore !== null && metrics?.averageTriageScore !== undefined && (
+              <span className="text-xs text-violet-700 font-bold">
+                Idx {metrics.averageTriageScore}/100
+              </span>
+            )}
           </div>
           <span className="text-[11px] text-slate-400">
-            Across {metrics?.totalCheckIns ?? 0} total check-ins
+            {metrics?.totalCheckIns ?? 0} check-ins • {metrics?.activeStudents ?? 0} students
           </span>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-purple-100 shadow-xs">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block">
-            Campus Belonging Index
+            Campus Belonging (SDG 16)
           </span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-2xl font-black text-slate-900">
@@ -450,12 +653,13 @@ export default function CounselorDemoPage() {
             <span className="text-xs text-sky-600 font-bold">Felt safe</span>
           </div>
           <span className="text-[11px] text-slate-400">
-            Peer signals logged: {metrics?.peerSignalsCount ?? 0}
+            Peer Signals: <strong>{metrics?.peerSignalsCount ?? 0}</strong> ({unreviewedSignalsCount}{' '}
+            unreviewed)
           </span>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-purple-100 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide block flex items-center gap-1">
+          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide flex items-center gap-1">
             <Timer className="w-3.5 h-3.5 text-emerald-600" />
             <span>Avg Check-in Time</span>
           </span>
@@ -469,22 +673,22 @@ export default function CounselorDemoPage() {
             <span className="text-xs text-emerald-700 font-bold">Target &lt;15s</span>
           </div>
           <span className="text-[11px] text-slate-400">
-            Open Tier 2 alerts: {metrics?.openCrisisAlerts ?? 0}
+            Queue: {queueCapacity?.pendingCount ?? 0} pending • {queueCapacity?.scheduledCount ?? 0}{' '}
+            scheduled
           </span>
         </div>
       </div>
 
-      {/* Main Support Request Desk (Split View) */}
+      {/* Main Support Request Desk (Priority-Sorted Split View) */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-        {/* Left: Queue List */}
+        {/* Left: Priority-Sorted Queue List */}
         <div className="md:col-span-2 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
               <Users className="w-4 h-4 text-violet-600" />
-              <span>Voluntary Requests ({filteredRequests.length})</span>
+              <span>Priority Queue ({filteredRequests.length})</span>
             </h3>
 
-            {/* Filter pills */}
             <div className="flex items-center gap-1 text-[11px]">
               {(['all', 'Pending Review', 'Scheduled'] as const).map((statusKey) => (
                 <button
@@ -536,14 +740,17 @@ export default function CounselorDemoPage() {
                         : 'bg-white border-slate-200 hover:border-violet-200'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-1 gap-1 flex-wrap">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex items-center justify-between mb-1.5 gap-1 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="font-mono text-[11px] font-bold text-violet-800">
                           {req.pseudonym}
                         </span>
-                        <span className="inline-flex items-center gap-0.5 text-[9px] font-black uppercase bg-violet-600 text-white px-1.5 py-0.5 rounded-full">
-                          <Sparkles className="w-2.5 h-2.5 text-yellow-300" />
-                          Live
+                        <span
+                          className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full border ${priorityBadgeClass(
+                            req.priorityTier
+                          )}`}
+                        >
+                          {req.priorityTier} • P:{req.priorityScore}
                         </span>
                       </div>
                       <span
@@ -560,7 +767,10 @@ export default function CounselorDemoPage() {
                     </div>
 
                     <p className="text-xs font-bold text-slate-800 truncate">{req.topic}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">{req.timeAgo}</p>
+                    <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
+                      <span>{triggerLabel(req.triggerSource)}</span>
+                      <span>{req.timeAgo}</span>
+                    </div>
                   </button>
                 );
               })}
@@ -572,11 +782,18 @@ export default function CounselorDemoPage() {
         <div className="md:col-span-3">
           {selectedRequest ? (
             <div className="bg-white rounded-3xl p-6 border border-purple-100 shadow-xs space-y-4">
-              <div className="flex items-start justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-start justify-between pb-3 border-b border-slate-100 gap-3">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-mono text-slate-400 uppercase">
-                      Pseudonymous Case File
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${priorityBadgeClass(
+                        selectedRequest.priorityTier
+                      )}`}
+                    >
+                      {selectedRequest.priorityTier} Priority ({selectedRequest.priorityScore}/100)
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">
+                      {triggerLabel(selectedRequest.triggerSource)}
                     </span>
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -590,7 +807,7 @@ export default function CounselorDemoPage() {
                       {selectedRequest.status}
                     </span>
                   </div>
-                  <h2 className="text-lg font-black text-slate-900 mt-1">
+                  <h2 className="text-lg font-black text-slate-900 mt-1.5">
                     {selectedRequest.topic}
                   </h2>
                   <p className="text-xs text-slate-500">
@@ -599,7 +816,7 @@ export default function CounselorDemoPage() {
                   </p>
                 </div>
 
-                <div className="text-right">
+                <div className="text-right shrink-0">
                   <span className="text-2xl block">{selectedRequest.moodEmoji}</span>
                   <span className="text-[10px] font-bold text-slate-500">
                     Level {selectedRequest.moodLevel} Mood
@@ -633,9 +850,8 @@ export default function CounselorDemoPage() {
                   </div>
                 )}
 
-                {/* Interactive Counselor Scheduling Box */}
                 <div className="pt-2 border-t border-slate-100 space-y-2.5">
-                  <label className="block font-bold text-slate-700 flex items-center gap-1.5">
+                  <label className="font-bold text-slate-700 flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-violet-600" />
                     <span>Propose / Update Consultation Time Slot:</span>
                   </label>
@@ -657,7 +873,7 @@ export default function CounselorDemoPage() {
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1">
+                  <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={updating}
@@ -680,34 +896,117 @@ export default function CounselorDemoPage() {
             </div>
           ) : (
             <div className="bg-white rounded-3xl p-8 border border-purple-100 text-center text-xs text-slate-400">
-              Select a student request from the queue to review details and assign a consultation
-              slot.
+              Select a student request from the priority queue to review details and assign a
+              consultation slot.
             </div>
           )}
         </div>
+      </div>
+
+      {/* SDG 16 ANONYMOUS PEER SIGNALS DESK */}
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-sky-200 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-sky-100 text-sky-700">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-slate-900">
+                SDG 16 Anonymous Peer Signals ({peerSignals.length})
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Name-free indicators when a student observes an isolated or distressed peer on
+                campus. Used for supportive community outreach — never disciplinary surveillance.
+              </p>
+            </div>
+          </div>
+
+          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 self-start sm:self-center">
+            {unreviewedSignalsCount} Unreviewed
+          </span>
+        </div>
+
+        {peerSignals.length === 0 ? (
+          <p className="text-center py-6 text-xs text-slate-400">
+            No anonymous Peer Signals recorded yet. When a student selects &quot;Yes, I noticed
+            someone&quot; on Step 3 of Check-in, an anonymized signal appears here.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            {peerSignals.slice(0, 9).map((signal) => (
+              <div
+                key={signal.id}
+                className={`p-3.5 rounded-2xl border flex flex-col justify-between gap-2.5 ${
+                  signal.reviewed
+                    ? 'bg-slate-50 border-slate-200 opacity-75'
+                    : 'bg-sky-50/50 border-sky-200'
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-slate-800">{signal.signalDate}</span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        signal.reviewed
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-sky-100 text-sky-800'
+                      }`}
+                    >
+                      {signal.reviewed ? 'Reviewed' : 'New Signal'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    Reporter campus climate:{' '}
+                    <strong className="capitalize">{signal.campusFeeling}</strong>
+                  </p>
+                  <p className="text-[10px] text-slate-400">Logged {signal.timeAgo} • Zero PII</p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={updating}
+                  onClick={() => void handleTogglePeerSignal(signal)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-[11px] hover:border-sky-300 hover:text-sky-800 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {signal.reviewed ? (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Reopen Signal</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Mark Reviewed</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Security & Privacy Architecture */}
       <div className="bg-slate-900 text-slate-300 rounded-3xl p-6 text-xs space-y-3">
         <div className="flex items-center gap-2 text-white font-bold">
           <Lock className="w-4 h-4 text-violet-400" />
-          <span>Active Security &amp; Privacy Architecture</span>
+          <span>Active Security, Triage &amp; Privacy Architecture</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-slate-400">
           <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60">
-            <strong className="text-slate-200 block mb-1">Salted Cryptographic UUIDs</strong>
-            Student recovery codes are hashed server-side via HMAC-SHA256 with a secret salt; raw
-            tokens are never stored in PostgreSQL.
+            <strong className="text-slate-200 block mb-1">Weighted Scoring (60 / 25 / 15)</strong>
+            Non-diagnostic triage index blends Mood (60%), Campus Climate (25%), and Peer Isolation
+            (15%), paired with waiting-time queue aging.
           </div>
           <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60">
-            <strong className="text-slate-200 block mb-1">Row Level Security &amp; RBAC</strong>
+            <strong className="text-slate-200 block mb-1">Salted UUIDs &amp; Row Level Security</strong>
             Direct public database reads are denied by RLS; counselor access requires authenticated
             HTTP-only signed sessions.
           </div>
           <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60">
-            <strong className="text-slate-200 block mb-1">Strictly Non-Diagnostic</strong>
-            No psychiatric diagnosis or algorithmic risk profiling; supports voluntary early care
-            under KVKK / GDPR principles.
+            <strong className="text-slate-200 block mb-1">Peaceful SDG 16 Early Outreach</strong>
+            Peer Signals contain zero names or disciplinary identifiers; designed to trigger
+            supportive campus care under KVKK / GDPR principles.
           </div>
         </div>
       </div>

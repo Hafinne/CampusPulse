@@ -4,7 +4,10 @@ import {
   getCampusAggregateMetrics,
   getStorageMode,
   listAllCounselorRequests,
+  listCrisisAlerts,
+  listPeerSignals,
 } from '../../../../lib/server/repository';
+import { computeQueueCapacityMetrics } from '../../../../lib/triage';
 
 export async function GET() {
   try {
@@ -13,14 +16,27 @@ export async function GET() {
       return NextResponse.json({ error: 'Counselor authentication required.' }, { status: 401 });
     }
 
-    const [requests, metrics] = await Promise.all([
+    const [requests, crisisAlerts, peerSignals, metrics] = await Promise.all([
       listAllCounselorRequests(),
+      listCrisisAlerts(),
+      listPeerSignals(),
       getCampusAggregateMetrics(),
     ]);
 
+    const openCrisisCount = crisisAlerts.filter((a) => a.status === 'Open').length;
+    const unreviewedPeerSignals = peerSignals.filter((s) => !s.reviewed).length;
+    const queueCapacity = computeQueueCapacityMetrics({
+      requests,
+      openCrisisCount,
+      unreviewedPeerSignals,
+    });
+
     return NextResponse.json({
       requests,
+      crisisAlerts,
+      peerSignals,
       metrics,
+      queueCapacity,
       storageMode: getStorageMode(),
       counselor: {
         displayName: counselor.displayName,

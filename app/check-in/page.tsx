@@ -31,6 +31,7 @@ import {
   MoodLevel,
   PeerObservation,
   StudentSessionInfo,
+  Tier1Evaluation,
 } from '../../lib/types';
 
 function CheckInForm() {
@@ -49,6 +50,7 @@ function CheckInForm() {
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
   const [submittedEntry, setSubmittedEntry] = useState<CheckInEntry | null>(null);
   const [activeSession, setActiveSession] = useState<StudentSessionInfo | null>(null);
+  const [tier1Eval, setTier1Eval] = useState<Tier1Evaluation | null>(null);
 
   // Sub-15s ergonomics timer
   const startTimeRef = useRef<number | null>(null);
@@ -147,7 +149,7 @@ function CheckInForm() {
 
     setIsSubmitting(true);
     try {
-      const { entry, session } = await submitCheckIn({
+      const { entry, session, tier1 } = await submitCheckIn({
         mood: selectedMood,
         campusFeeling,
         peerObservation: peerObservation || 'prefer-not-to-say',
@@ -157,6 +159,7 @@ function CheckInForm() {
 
       setSubmittedEntry(entry);
       setActiveSession(session);
+      setTier1Eval(tier1);
       setIsSubmitted(true);
 
       // Ensure Tier 2 modal surfaces if acute distress wording is present on submit
@@ -181,6 +184,7 @@ function CheckInForm() {
     setCurrentStep(1);
     setIsSubmitted(false);
     setSubmittedEntry(null);
+    setTier1Eval(null);
     setErrorMessage(null);
     setCompletionSeconds(null);
     hasAutoOpenedModalRef.current = false;
@@ -260,6 +264,23 @@ function CheckInForm() {
                 <p className="text-slate-700 italic bg-white p-2 rounded-lg border border-slate-200 mt-1">
                   &quot;{submittedEntry.reflection}&quot;
                 </p>
+              )}
+
+              {submittedEntry.peerObservation === 'yes' && (
+                <p className="text-[11px] text-violet-800 bg-violet-50 border border-violet-200 rounded-lg p-2 mt-1">
+                  An anonymous, name-free <strong>Peer Signal (SDG 16)</strong> was logged to help campus counselors spot rising social isolation early.
+                </p>
+              )}
+
+              {tier1Eval?.triggered && (
+                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-[11px] mt-2">
+                  <strong>Tier 1 Soft-Nudge Ready:</strong> You have logged{' '}
+                  {tier1Eval.consecutiveLowDays} consecutive low-mood days. Visit{' '}
+                  <Link href="/dashboard" className="underline font-bold">
+                    My Progress
+                  </Link>{' '}
+                  if you&apos;d like to request an anonymous counselor check-in.
+                </div>
               )}
             </div>
 
