@@ -1,4 +1,5 @@
 import {
+  AnonymizedExportCheckIn,
   CampusAggregateMetrics,
   CampusFeeling,
   CheckInEntry,
@@ -9,13 +10,17 @@ import {
   MoodLevel,
   PeerObservation,
   PeerSignalItem,
+  PilotAnalyticsData,
+  PilotFeedbackEntry,
   RequestStatus,
   StorageMode,
+  TriageBand,
   TriggerSource,
 } from '../types';
 import {
   computeCheckInTriageScore,
   computeRequestPriorityScore,
+  evaluateTier1Status,
 } from '../triage';
 import { getSupabaseAdmin, isSupabaseConfigured } from './supabase';
 import {
@@ -26,6 +31,7 @@ import {
   StoredCrisisAlertRow,
   StoredPeerSignalRow,
   StoredStudentRow,
+  StoredTelemetryRow,
   writeLocalDb,
 } from './localFallbackStore';
 
@@ -255,6 +261,7 @@ export async function createStudentCheckIn(input: {
   peerObservation: PeerObservation;
   reflection?: string;
   completionSeconds?: number;
+  durationMs?: number;
   crisisTriggered?: boolean;
   dateOverride?: string;
 }): Promise<CheckInEntry> {
@@ -266,6 +273,12 @@ export async function createStudentCheckIn(input: {
   const completionSeconds =
     typeof input.completionSeconds === 'number' && Number.isFinite(input.completionSeconds)
       ? Math.max(0.1, Number(input.completionSeconds.toFixed(2)))
+      : null;
+  const durationMs =
+    typeof input.durationMs === 'number' && Number.isFinite(input.durationMs)
+      ? Math.max(100, Math.round(input.durationMs))
+      : completionSeconds !== null
+      ? Math.round(completionSeconds * 1000)
       : null;
 
   const triage = computeCheckInTriageScore({
@@ -324,6 +337,8 @@ export async function createStudentCheckIn(input: {
       event_type: 'checkin_completed',
       metadata: {
         completion_seconds: completionSeconds,
+        duration_seconds: completionSeconds,
+        duration_ms: durationMs,
         mood: input.mood,
         campus_feeling: input.campusFeeling,
         triage_score: triage.score,
@@ -374,6 +389,8 @@ export async function createStudentCheckIn(input: {
     event_type: 'checkin_completed',
     metadata: {
       completion_seconds: completionSeconds,
+      duration_seconds: completionSeconds,
+      duration_ms: durationMs,
       mood: input.mood,
       campus_feeling: input.campusFeeling,
       triage_score: triage.score,
@@ -998,5 +1015,357 @@ function computeMetrics(
     openCrisisAlerts,
     avgCompletionSeconds,
     averageTriageScore,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Session 2: Pilot Usability Feedback, Support Telemetry & Anonymized Analytics
+// -----------------------------------------------------------------------------
+export async function createPilotFeedback(input: {
+  studentId: string;
+  rating: number;
+  comment?: string;
+  source?: 'check-in' | 'dashboard';
+}): Promise<PilotFeedbackEntry> {
+  const createdAt = new Date().toISOString();
+  const rating = Math.min(5, Math.max(1, Math.round(input.rating)));
+  const cleanComment = input.comment?.trim().slice(0, 200) || undefined;
+  const source: 'check-in' | 'dashboard' =
+    input.source === 'dashboard' ? 'dashboard' : 'check-in';
+
+  const metadata: Record<string, unknown> = {
+    rating,
+    source,
+    ...(cleanComment ? { comment: cleanComment } : {}),
+  };
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('telemetry_events')
+      .insert({
+        student_id: input.studentId,
+        event_type: 'pilot_feedback',
+        metadata,
+      })
+      .select('id, created_at')
+      .single();
+
+    if (error) throw new Error(`Supabase createPilotFeedback failed: ${error.message}`);
+    const row = data as { id: string; created_at: string };
+    return {
+      id: row.id,
+      rating,
+      comment: cleanComment,
+      source,
+      createdAt: row.created_at,
+    };
+  }
+
+  const db = readLocalDb();
+  const id = newUuid();
+  db.telemetry_events.unshift({
+    id,
+    student_id: input.studentId,
+    event_type: 'pilot_feedback',
+    metadata,
+    created_at: createdAt,
+  });
+  writeLocalDb(db);
+
+  return {
+    id,
+    rating,
+    comment: cleanComment,
+    source,
+    createdAt,
+  };
+}
+
+export async function recordSupportTelemetryEvent(input: {
+  studentId: string;
+  eventType: 'support_referral_clicked' | 'support_resource_clicked';
+  metadata?: Record<string, unknown>;
+}): Promise<void> {
+  const createdAt = new Date().toISOString();
+  const safeMetadata = input.metadata ? { ...input.metadata } : {};
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const { error } = await supabase.from('telemetry_events').insert({
+      student_id: input.studentId,
+      event_type: input.eventType,
+      metadata: safeMetadata,
+    });
+    if (error) throw new Error(`Supabase recordSupportTelemetryEvent failed: ${error.message}`);
+    return;
+  }
+
+  const db = readLocalDb();
+  db.telemetry_events.unshift({
+    id: newUuid(),
+    student_id: input.studentId,
+    event_type: input.eventType,
+    metadata: safeMetadata,
+    created_at: createdAt,
+  });
+  writeLocalDb(db);
+}
+
+export async function getPilotAnalytics(): Promise<PilotAnalyticsData> {
+  const supabase = getSupabaseAdmin();
+  let students: Pick<StoredStudentRow, 'id' | 'cohort' | 'created_at' | 'last_active_at'>[] = [];
+  let checkIns: StoredCheckInRow[] = [];
+  let requests: Pick<
+    StoredCounselorRequestRow,
+    'id' | 'student_id' | 'trigger_source' | 'status' | 'created_at'
+  >[] = [];
+  let peerSignals: Pick<StoredPeerSignalRow, 'id' | 'reviewed' | 'created_at'>[] = [];
+  let telemetryEvents: StoredTelemetryRow[] = [];
+
+  if (supabase) {
+    const [studentsRes, checkInsRes, requestsRes, peerRes, telemetryRes] = await Promise.all([
+      supabase.from('anonymous_students').select('id, cohort, created_at, last_active_at'),
+      supabase
+        .from('check_ins')
+        .select(
+          'id, student_id, check_in_date, mood, campus_feeling, peer_observation, reflection, completion_seconds, triage_score, crisis_triggered, created_at'
+        )
+        .order('created_at', { ascending: false })
+        .limit(1000),
+      supabase
+        .from('counselor_requests')
+        .select('id, student_id, trigger_source, status, created_at')
+        .limit(1000),
+      supabase.from('peer_signals').select('id, reviewed, created_at').limit(1000),
+      supabase
+        .from('telemetry_events')
+        .select('id, student_id, event_type, metadata, created_at')
+        .order('created_at', { ascending: false })
+        .limit(2000),
+    ]);
+
+    if (studentsRes.error) throw new Error(`Supabase analytics students failed: ${studentsRes.error.message}`);
+    if (checkInsRes.error) throw new Error(`Supabase analytics check_ins failed: ${checkInsRes.error.message}`);
+    if (requestsRes.error) throw new Error(`Supabase analytics requests failed: ${requestsRes.error.message}`);
+    if (peerRes.error) throw new Error(`Supabase analytics peer_signals failed: ${peerRes.error.message}`);
+    if (telemetryRes.error) throw new Error(`Supabase analytics telemetry failed: ${telemetryRes.error.message}`);
+
+    students = (studentsRes.data || []) as typeof students;
+    checkIns = (checkInsRes.data || []) as StoredCheckInRow[];
+    requests = (requestsRes.data || []) as typeof requests;
+    peerSignals = (peerRes.data || []) as typeof peerSignals;
+    telemetryEvents = (telemetryRes.data || []) as StoredTelemetryRow[];
+  } else {
+    const db = readLocalDb();
+    students = db.anonymous_students;
+    checkIns = [...db.check_ins].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+    requests = db.counselor_requests;
+    peerSignals = db.peer_signals;
+    telemetryEvents = [...db.telemetry_events].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }
+
+  // 1. Weekly Cohort Engagement Rate (>= 40% active users with >= 3 check-ins/week)
+  const sevenDaysAgoDate = new Date(Date.now() - 7 * 86_400_000).toISOString().split('T')[0];
+  const weeklyCountsByStudent = new Map<string, number>();
+  for (const c of checkIns) {
+    if (c.check_in_date >= sevenDaysAgoDate) {
+      weeklyCountsByStudent.set(c.student_id, (weeklyCountsByStudent.get(c.student_id) ?? 0) + 1);
+    }
+  }
+  const allKnownStudentIds = new Set<string>([
+    ...students.map((s) => s.id),
+    ...checkIns.map((c) => c.student_id),
+  ]);
+  const totalCohortStudents = allKnownStudentIds.size;
+  const weeklyActiveStudents = weeklyCountsByStudent.size;
+  const weeklyEngagedStudents = Array.from(weeklyCountsByStudent.values()).filter(
+    (count) => count >= 3
+  ).length;
+  const weeklyEngagementRatePct =
+    totalCohortStudents > 0
+      ? Number(((weeklyEngagedStudents / totalCohortStudents) * 100).toFixed(1))
+      : 0;
+
+  // 2. Average Check-In Completion Time (< 15.0s target)
+  const durations = checkIns
+    .map((c) => (c.completion_seconds !== null && c.completion_seconds !== undefined ? Number(c.completion_seconds) : null))
+    .filter((v): v is number => v !== null && Number.isFinite(v) && v > 0);
+  const sortedDurations = [...durations].sort((a, b) => a - b);
+  const avgCompletionSeconds =
+    durations.length > 0
+      ? Number((durations.reduce((s, v) => s + v, 0) / durations.length).toFixed(1))
+      : null;
+  const medianCompletionSeconds =
+    sortedDurations.length > 0
+      ? Number(
+          (sortedDurations.length % 2 === 1
+            ? sortedDurations[(sortedDurations.length - 1) / 2]
+            : (sortedDurations[sortedDurations.length / 2 - 1] +
+                sortedDurations[sortedDurations.length / 2]) /
+              2
+          ).toFixed(1)
+        )
+      : null;
+  const under15sCount = durations.filter((d) => d < 15).length;
+  const under15sPct =
+    durations.length > 0 ? Number(((under15sCount / durations.length) * 100).toFixed(1)) : null;
+
+  // 3. Tier-1 Soft-Nudge to Counselor Appointment Conversion Rate (>= 30% target)
+  const checkInsByStudent = new Map<string, CheckInEntry[]>();
+  for (const row of checkIns) {
+    const mapped = mapCheckInRow(row);
+    const list = checkInsByStudent.get(row.student_id) || [];
+    list.push(mapped);
+    checkInsByStudent.set(row.student_id, list);
+  }
+  const tier1EligibleSet = new Set<string>();
+  for (const [sid, list] of checkInsByStudent.entries()) {
+    if (evaluateTier1Status(list).triggered) {
+      tier1EligibleSet.add(sid);
+    }
+  }
+  const tier1ConvertedSet = new Set<string>();
+  let tier1ReferralSubmissions = 0;
+  let voluntaryReferralSubmissions = 0;
+  for (const req of requests) {
+    if (req.trigger_source === 'tier1_soft_nudge') {
+      tier1ReferralSubmissions += 1;
+      tier1EligibleSet.add(req.student_id);
+      tier1ConvertedSet.add(req.student_id);
+    } else if (req.trigger_source === 'voluntary') {
+      voluntaryReferralSubmissions += 1;
+    }
+  }
+  const tier1EligibleStudents = tier1EligibleSet.size;
+  const tier1ConvertedStudents = tier1ConvertedSet.size;
+  const tier1ConversionRatePct =
+    tier1EligibleStudents > 0
+      ? Number(((tier1ConvertedStudents / tier1EligibleStudents) * 100).toFixed(1))
+      : null;
+
+  // 4. Peer Signal & Support Referral click/submission counts
+  const peerSignalsTotal = peerSignals.length;
+  const peerSignalsReviewed = peerSignals.filter((s) => Boolean(s.reviewed)).length;
+  const peerSignalsUnreviewed = peerSignalsTotal - peerSignalsReviewed;
+  const supportReferralClicks = telemetryEvents.filter(
+    (e) => e.event_type === 'support_referral_clicked' || e.event_type === 'support_resource_clicked'
+  ).length;
+  const supportReferralSubmissions = requests.length;
+
+  // 5. Pilot Feedback average score & anonymized entries
+  const pilotFeedback: PilotFeedbackEntry[] = telemetryEvents
+    .filter((e) => e.event_type === 'pilot_feedback')
+    .map((e, idx) => {
+      const meta = e.metadata || {};
+      const rawRating = Number(meta.rating);
+      const rating = Number.isFinite(rawRating)
+        ? Math.min(5, Math.max(1, Math.round(rawRating)))
+        : 5;
+      const comment =
+        typeof meta.comment === 'string' && meta.comment.trim()
+          ? meta.comment.trim().slice(0, 200)
+          : undefined;
+      const source: 'check-in' | 'dashboard' =
+        meta.source === 'dashboard' ? 'dashboard' : 'check-in';
+      return {
+        id: `FB-${String(idx + 1).padStart(3, '0')}`,
+        rating,
+        comment,
+        source,
+        createdAt: e.created_at,
+      };
+    });
+
+  const pilotFeedbackCount = pilotFeedback.length;
+  const pilotFeedbackAvgScore =
+    pilotFeedbackCount > 0
+      ? Number(
+          (
+            pilotFeedback.reduce((sum, item) => sum + item.rating, 0) / pilotFeedbackCount
+          ).toFixed(2)
+        )
+      : null;
+
+  // Build strictly anonymized check-ins export (zero student_id, zero pseudonym, zero free-text reflection)
+  const triageDistribution: Record<TriageBand, number> = {
+    Routine: 0,
+    Watch: 0,
+    'Tier 1 Elevated': 0,
+    'Tier 2 Acute': 0,
+  };
+
+  const anonymizedCheckIns: AnonymizedExportCheckIn[] = checkIns.map((row, index) => {
+    const moodScore = row.mood as MoodLevel;
+    const config = MOOD_CONFIGS[moodScore] || MOOD_CONFIGS[3];
+    const computedTriage = computeCheckInTriageScore({
+      mood: moodScore,
+      campusFeeling: row.campus_feeling,
+      peerObservation: row.peer_observation,
+      crisisTriggered: row.crisis_triggered,
+    });
+    const triageScore =
+      row.triage_score !== null && row.triage_score !== undefined
+        ? Number(row.triage_score)
+        : computedTriage.score;
+    const triageBand = computedTriage.band;
+    triageDistribution[triageBand] += 1;
+
+    return {
+      recordRef: `CHK-${String(index + 1).padStart(4, '0')}`,
+      checkInDate: row.check_in_date,
+      timestamp: row.created_at,
+      moodScore,
+      moodLabel: config.label,
+      campusFeeling: row.campus_feeling,
+      peerObservation: row.peer_observation,
+      durationSeconds:
+        row.completion_seconds !== null && row.completion_seconds !== undefined
+          ? Number(row.completion_seconds)
+          : null,
+      triageScore,
+      triageBand,
+      crisisTriggered: Boolean(row.crisis_triggered),
+    };
+  });
+
+  return {
+    generatedAt: new Date().toISOString(),
+    storageMode: getStorageMode(),
+    cohort: students[0]?.cohort || 'GLB300-2026',
+    kpis: {
+      totalCohortStudents,
+      weeklyActiveStudents,
+      weeklyEngagedStudents,
+      weeklyEngagementRatePct,
+      weeklyEngagementTargetPct: 40,
+      totalCheckIns: checkIns.length,
+      timedCheckInsCount: durations.length,
+      avgCompletionSeconds,
+      medianCompletionSeconds,
+      under15sCount,
+      under15sPct,
+      completionTargetSeconds: 15,
+      tier1EligibleStudents,
+      tier1ConvertedStudents,
+      tier1ConversionRatePct,
+      tier1ConversionTargetPct: 30,
+      peerSignalsTotal,
+      peerSignalsUnreviewed,
+      peerSignalsReviewed,
+      supportReferralClicks,
+      supportReferralSubmissions,
+      tier1ReferralSubmissions,
+      voluntaryReferralSubmissions,
+      pilotFeedbackCount,
+      pilotFeedbackAvgScore,
+    },
+    triageDistribution,
+    checkIns: anonymizedCheckIns,
+    pilotFeedback,
   };
 }

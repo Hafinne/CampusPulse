@@ -9,6 +9,8 @@ import {
   MoodLevel,
   PeerObservation,
   PeerSignalItem,
+  PilotAnalyticsData,
+  PilotFeedbackEntry,
   QueueCapacityMetrics,
   RequestStatus,
   StorageMode,
@@ -128,16 +130,23 @@ export async function submitCheckIn(input: {
   peerObservation: PeerObservation;
   reflection?: string;
   completionSeconds?: number;
+  duration_seconds?: number;
+  duration_ms?: number;
 }): Promise<{
   entry: CheckInEntry;
   session: StudentSessionInfo;
   tier1: Tier1Evaluation;
 }> {
+  const durationSeconds = input.duration_seconds ?? input.completionSeconds;
   const res = await fetch('/api/check-ins', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      ...input,
+      duration_seconds: durationSeconds,
+      completionSeconds: durationSeconds,
+    }),
   });
   const data = await parseJson<{
     entry: CheckInEntry;
@@ -146,6 +155,41 @@ export async function submitCheckIn(input: {
   }>(res);
   captureRecoveryCode(data.session);
   return data;
+}
+
+export async function submitPilotFeedback(input: {
+  rating: number;
+  comment?: string;
+  source?: 'check-in' | 'dashboard';
+}): Promise<{ feedback: PilotFeedbackEntry; session: StudentSessionInfo }> {
+  const res = await fetch('/api/feedback', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{
+    feedback: PilotFeedbackEntry;
+    session: StudentSessionInfo;
+  }>(res);
+  captureRecoveryCode(data.session);
+  return data;
+}
+
+export async function trackSupportEvent(
+  eventType: 'support_referral_clicked' | 'support_resource_clicked',
+  source = 'dashboard'
+): Promise<void> {
+  try {
+    await fetch('/api/telemetry', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventType, source }),
+    });
+  } catch {
+    // Non-blocking telemetry
+  }
 }
 
 export async function removeCheckIn(id: string): Promise<void> {
@@ -339,4 +383,13 @@ export async function patchPeerSignal(
     body: JSON.stringify({ reviewed }),
   });
   return parseJson<{ signal: PeerSignalItem }>(res);
+}
+
+export async function fetchCounselorAnalytics(): Promise<PilotAnalyticsData> {
+  const res = await fetch('/api/counselor/analytics', {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  return parseJson<PilotAnalyticsData>(res);
 }

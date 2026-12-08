@@ -121,6 +121,64 @@ export interface CampusAggregateMetrics {
   averageTriageScore: number | null;
 }
 
+export interface PilotFeedbackEntry {
+  id: string;
+  rating: number; // 1 to 5
+  comment?: string;
+  source: 'check-in' | 'dashboard';
+  createdAt: string;
+}
+
+export interface AnonymizedExportCheckIn {
+  recordRef: string;
+  checkInDate: string;
+  timestamp: string;
+  moodScore: MoodLevel;
+  moodLabel: string;
+  campusFeeling: CampusFeeling;
+  peerObservation: PeerObservation;
+  durationSeconds: number | null;
+  triageScore: number;
+  triageBand: TriageBand;
+  crisisTriggered: boolean;
+}
+
+export interface PilotAnalyticsData {
+  generatedAt: string;
+  storageMode: StorageMode;
+  cohort: string;
+  kpis: {
+    totalCohortStudents: number;
+    weeklyActiveStudents: number;
+    weeklyEngagedStudents: number;
+    weeklyEngagementRatePct: number;
+    weeklyEngagementTargetPct: number;
+    totalCheckIns: number;
+    timedCheckInsCount: number;
+    avgCompletionSeconds: number | null;
+    medianCompletionSeconds: number | null;
+    under15sCount: number;
+    under15sPct: number | null;
+    completionTargetSeconds: number;
+    tier1EligibleStudents: number;
+    tier1ConvertedStudents: number;
+    tier1ConversionRatePct: number | null;
+    tier1ConversionTargetPct: number;
+    peerSignalsTotal: number;
+    peerSignalsUnreviewed: number;
+    peerSignalsReviewed: number;
+    supportReferralClicks: number;
+    supportReferralSubmissions: number;
+    tier1ReferralSubmissions: number;
+    voluntaryReferralSubmissions: number;
+    pilotFeedbackCount: number;
+    pilotFeedbackAvgScore: number | null;
+  };
+  triageDistribution: Record<TriageBand, number>;
+  checkIns: AnonymizedExportCheckIn[];
+  pilotFeedback: PilotFeedbackEntry[];
+}
+
 export interface MoodConfig {
   level: MoodLevel;
   label: string;

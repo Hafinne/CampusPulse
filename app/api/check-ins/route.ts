@@ -51,6 +51,8 @@ export async function POST(request: Request) {
       peerObservation?: PeerObservation;
       reflection?: string;
       completionSeconds?: number;
+      duration_seconds?: number;
+      duration_ms?: number;
     };
 
     const mood = Number(body.mood);
@@ -70,6 +72,18 @@ export async function POST(request: Request) {
     const reflection = typeof body.reflection === 'string' ? body.reflection.trim().slice(0, 140) : undefined;
     const crisisScan = reflection ? scanForCrisisKeywords(reflection) : { triggered: false };
 
+    const rawDurationSeconds =
+      typeof body.duration_seconds === 'number' && Number.isFinite(body.duration_seconds)
+        ? body.duration_seconds
+        : typeof body.completionSeconds === 'number' && Number.isFinite(body.completionSeconds)
+        ? body.completionSeconds
+        : undefined;
+
+    const rawDurationMs =
+      typeof body.duration_ms === 'number' && Number.isFinite(body.duration_ms)
+        ? body.duration_ms
+        : undefined;
+
     const entry = await createStudentCheckIn({
       studentId: session.studentId,
       pseudonym: session.pseudonym,
@@ -77,7 +91,8 @@ export async function POST(request: Request) {
       campusFeeling: body.campusFeeling,
       peerObservation,
       reflection,
-      completionSeconds: typeof body.completionSeconds === 'number' ? body.completionSeconds : undefined,
+      completionSeconds: rawDurationSeconds,
+      durationMs: rawDurationMs,
       crisisTriggered: crisisScan.triggered,
     });
 

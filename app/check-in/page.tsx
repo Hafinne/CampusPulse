@@ -23,6 +23,7 @@ import CampusFeelingSelector from '../../components/CampusFeelingSelector';
 import PeerSupportSelector from '../../components/PeerSupportSelector';
 import ConfettiCelebration from '../../components/ConfettiCelebration';
 import CrisisHotlineModal from '../../components/CrisisHotlineModal';
+import PilotFeedbackCard from '../../components/PilotFeedbackCard';
 import { submitCheckIn } from '../../lib/apiClient';
 import { scanForCrisisKeywords } from '../../lib/crisisScanner';
 import {
@@ -142,9 +143,9 @@ function CheckInForm() {
       return;
     }
 
-    // Calculate check-in completion time in seconds
-    const elapsedMs = startTimeRef.current ? Date.now() - startTimeRef.current : 0;
-    const elapsedSec = Math.max(0.5, Number((elapsedMs / 1000).toFixed(1)));
+    // Calculate check-in completion time in ms and seconds
+    const elapsedMs = startTimeRef.current ? Math.max(100, Date.now() - startTimeRef.current) : 1000;
+    const elapsedSec = Math.max(0.1, Number((elapsedMs / 1000).toFixed(2)));
     setCompletionSeconds(elapsedSec);
 
     setIsSubmitting(true);
@@ -155,6 +156,8 @@ function CheckInForm() {
         peerObservation: peerObservation || 'prefer-not-to-say',
         reflection: reflection.trim() || undefined,
         completionSeconds: elapsedSec,
+        duration_seconds: elapsedSec,
+        duration_ms: elapsedMs,
       });
 
       setSubmittedEntry(entry);
@@ -311,6 +314,9 @@ function CheckInForm() {
                 <span>Try again</span>
               </button>
             </div>
+
+            {/* Optional Dismissible Pilot Feedback Widget */}
+            <PilotFeedbackCard source="check-in" />
           </div>
         </div>
       ) : (
