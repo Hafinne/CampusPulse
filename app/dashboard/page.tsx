@@ -30,17 +30,19 @@ import {
   simulateTier1CheckIns,
   submitCounselorRequest,
 } from '../../lib/apiClient';
-import { checkTier1LowMood } from '../../lib/storage';
+import { evaluateTier1Status } from '../../lib/triage';
 import {
   CheckInEntry,
   CounselorRequest,
   MOOD_CONFIGS,
   MoodLevel,
   StudentSessionInfo,
+  Tier1Evaluation,
 } from '../../lib/types';
 
 export default function DashboardPage() {
   const [entries, setEntries] = useState<CheckInEntry[]>([]);
+  const [tier1Eval, setTier1Eval] = useState<Tier1Evaluation | null>(null);
   const [session, setSession] = useState<StudentSessionInfo | null>(null);
   const [myRequests, setMyRequests] = useState<CounselorRequest[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -61,6 +63,7 @@ export default function DashboardPage() {
         fetchMyCounselorRequests(),
       ]);
       setEntries(checkInsRes.entries);
+      setTier1Eval(checkInsRes.tier1);
       setSession(checkInsRes.session);
       setMyRequests(reqsRes.requests);
       setErrorBanner(null);
@@ -83,6 +86,7 @@ export default function DashboardPage() {
         ]);
         if (cancelled) return;
         setEntries(checkInsRes.entries);
+        setTier1Eval(checkInsRes.tier1);
         setSession(checkInsRes.session);
         setMyRequests(reqsRes.requests);
         setErrorBanner(null);
@@ -105,7 +109,11 @@ export default function DashboardPage() {
     setBusyAction(true);
     try {
       await removeCheckIn(id);
-      setEntries((prev) => prev.filter((item) => item.id !== id));
+      setEntries((prev) => {
+        const next = prev.filter((item) => item.id !== id);
+        setTier1Eval(evaluateTier1Status(next));
+        return next;
+      });
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Failed to delete entry.');
     } finally {
@@ -117,8 +125,9 @@ export default function DashboardPage() {
     setBusyAction(true);
     setErrorBanner(null);
     try {
-      const { entries: simulated, session: updatedSession } = await simulateTier1CheckIns();
+      const { entries: simulated, session: updatedSession, tier1 } = await simulateTier1CheckIns();
       setEntries(simulated);
+      setTier1Eval(tier1);
       setSession(updatedSession);
       if (simulated[0]?.reflection && !studentNote) {
         setStudentNote(simulated[0].reflection);
@@ -136,6 +145,7 @@ export default function DashboardPage() {
     try {
       await clearCheckIns();
       setEntries([]);
+      setTier1Eval(evaluateTier1Status([]));
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Failed to clear history.');
     } finally {
@@ -184,8 +194,9 @@ export default function DashboardPage() {
   const todayStr = new Date().toISOString().split('T')[0];
   const todayEntry = entries.find((e) => e.date === todayStr);
 
-  // Tier 1 Rule: 4 consecutive low-mood entries (level 1 or 2)
-  const isTier1Triggered = checkTier1LowMood(entries);
+  // Tier 1 Rule: 4 strictly consecutive calendar days of low mood / elevated weighted triage score
+  const effectiveTier1 = tier1Eval || evaluateTier1Status(entries);
+  const isTier1Triggered = effectiveTier1.triggered;
 
   return (
     <div className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-6">
@@ -322,12 +333,33 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* SUBTLE CONSECUTIVE-DAY STREAK MONITOR (1-3 CONSECUTIVE LOW DAYS BEFORE TIER 1) */}
+      {!isTier1Triggered && effectiveTier1.consecutiveLowDays > 0 && (
+        <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-amber-950">
+            <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>
+              <strong>Well-Being Trend:</strong> {effectiveTier1.consecutiveLowDays} of{' '}
+              {effectiveTier1.thresholdDays} consecutive low-mood days observed (weighted index{' '}
+              <strong>{effectiveTier1.averageTriageScore}/100</strong>). Voluntary support activates
+              at 4 consecutive days.
+            </span>
+          </div>
+          <Link
+            href="/support"
+            className="text-amber-900 font-bold underline whitespace-nowrap"
+          >
+            Self-care resources →
+          </Link>
+        </div>
+      )}
+
       {/* TIER 1 SUPPORT CARD (TRIGGERS ON 4 CONSECUTIVE LOW MOOD DAYS) */}
       {isTier1Triggered && (
         <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 rounded-3xl p-5 sm:p-6 shadow-sm animate-pop-in space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[11px] font-black uppercase tracking-wider bg-amber-200/90 text-amber-950 px-2.5 py-0.5 rounded-full">
-              Tier 1 Soft-Nudge • 4 Consecutive Low-Mood Entries
+              Tier 1 Soft-Nudge • {effectiveTier1.consecutiveLowDays} Consecutive Calendar Days (Avg Index {effectiveTier1.averageTriageScore}/100)
             </span>
             <span className="text-[11px] font-mono font-bold text-amber-900 bg-white/70 px-2.5 py-0.5 rounded-full border border-amber-200">
               Pseudonym: {pseudonym}

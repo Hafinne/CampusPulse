@@ -16,6 +16,7 @@ import {
   listStudentCheckIns,
 } from '../../../lib/server/repository';
 import { scanForCrisisKeywords } from '../../../lib/crisisScanner';
+import { evaluateTier1Status } from '../../../lib/triage';
 
 const VALID_FEELINGS: CampusFeeling[] = ['yes', 'partially', 'no'];
 const VALID_PEER: PeerObservation[] = ['yes', 'no', 'prefer-not-to-say'];
@@ -24,8 +25,9 @@ export async function GET() {
   try {
     const { session, cookieToken } = await getOrCreateStudentSession();
     const entries = await listStudentCheckIns(session.studentId);
+    const tier1 = evaluateTier1Status(entries);
 
-    const res = NextResponse.json({ entries, session });
+    const res = NextResponse.json({ entries, session, tier1 });
     if (cookieToken) {
       res.cookies.set(
         STUDENT_COOKIE_NAME,
@@ -79,7 +81,10 @@ export async function POST(request: Request) {
       crisisTriggered: crisisScan.triggered,
     });
 
-    const res = NextResponse.json({ entry, session }, { status: 201 });
+    const allEntries = await listStudentCheckIns(session.studentId);
+    const tier1 = evaluateTier1Status(allEntries);
+
+    const res = NextResponse.json({ entry, session, tier1 }, { status: 201 });
     if (cookieToken) {
       res.cookies.set(
         STUDENT_COOKIE_NAME,

@@ -6,6 +6,12 @@ export type PeerObservation = 'yes' | 'no' | 'prefer-not-to-say';
 
 export type StorageMode = 'supabase' | 'local-file';
 
+export type TriageBand = 'Routine' | 'Watch' | 'Tier 1 Elevated' | 'Tier 2 Acute';
+
+export type PriorityTier = 'Urgent' | 'High' | 'Standard';
+
+export type CrisisAlertStatus = 'Open' | 'Acknowledged' | 'Resolved';
+
 export interface CheckInEntry {
   id: string;
   studentId?: string;
@@ -20,7 +26,17 @@ export interface CheckInEntry {
   peerObservation: PeerObservation;
   reflection?: string;
   completionSeconds?: number;
+  triageScore?: number;
   crisisTriggered?: boolean;
+}
+
+export interface Tier1Evaluation {
+  triggered: boolean;
+  consecutiveLowDays: number;
+  thresholdDays: number;
+  averageTriageScore: number;
+  latestStreakDates: string[];
+  reason: string;
 }
 
 export type RequestStatus = 'Pending Review' | 'Scheduled' | 'Completed';
@@ -41,7 +57,42 @@ export interface CounselorRequest {
   studentNote: string;
   scheduledSlot?: string;
   triggerSource?: TriggerSource;
+  priorityScore: number;
+  priorityTier: PriorityTier;
   isLiveUserRequest?: boolean;
+}
+
+export interface CrisisAlert {
+  id: string;
+  pseudonym: string;
+  severity: 'elevated' | 'high';
+  status: CrisisAlertStatus;
+  source: string;
+  createdAt: string;
+  timeAgo: string;
+  resolvedAt?: string;
+}
+
+export interface PeerSignalItem {
+  id: string;
+  signalDate: string;
+  campusFeeling: CampusFeeling;
+  reviewed: boolean;
+  createdAt: string;
+  timeAgo: string;
+}
+
+export interface QueueCapacityMetrics {
+  dailySlotCapacity: number;
+  pendingCount: number;
+  scheduledCount: number;
+  completedCount: number;
+  openCrisisCount: number;
+  unreviewedPeerSignals: number;
+  utilizationPct: number;
+  estimatedWaitHours: number;
+  estimatedWaitLabel: string;
+  capacityStatus: 'Optimal' | 'Moderate Load' | 'High Demand';
 }
 
 export interface StudentSessionInfo {
@@ -67,6 +118,7 @@ export interface CampusAggregateMetrics {
   peerSignalsCount: number;
   openCrisisAlerts: number;
   avgCompletionSeconds: number | null;
+  averageTriageScore: number | null;
 }
 
 export interface MoodConfig {
