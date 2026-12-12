@@ -28,6 +28,7 @@ export default function CrisisHotlineModal({
   isDemoTrigger = false,
 }: CrisisHotlineModalProps) {
   const [alsoCallback, setAlsoCallback] = useState(true);
+  const [optionalContact, setOptionalContact] = useState('');
   const [sending, setSending] = useState(false);
   const [dispatchedPseudonym, setDispatchedPseudonym] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -41,6 +42,7 @@ export default function CrisisHotlineModal({
       const res = await dispatchCrisisAlert({
         source: isDemoTrigger ? 'tier2_demo_preview' : 'crisis_modal_escalation',
         alsoRequestCallback: alsoCallback,
+        optionalContact: optionalContact.trim() || undefined,
       });
       setDispatchedPseudonym(res.session.pseudonym);
     } catch (err) {
@@ -184,6 +186,15 @@ export default function CrisisHotlineModal({
                 </div>
               ) : (
                 <div className="space-y-2 pt-1">
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={optionalContact}
+                    onChange={(e) => setOptionalContact(e.target.value)}
+                    placeholder="Optional: AGU email or phone so counselor can reach you directly"
+                    className="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:border-violet-500 outline-none"
+                  />
+
                   <label className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer select-none">
                     <input
                       type="checkbox"

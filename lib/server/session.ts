@@ -44,7 +44,7 @@ export async function getOrCreateStudentSession(): Promise<{
   const existing = await getStudentSession();
   if (existing) {
     // Ensure student record exists in current backend (e.g. after switching local -> Supabase)
-    await upsertAnonymousStudent({
+    const row = await upsertAnonymousStudent({
       id: existing.studentId,
       pseudonym: existing.pseudonym,
       cohort: existing.cohort,
@@ -55,6 +55,7 @@ export async function getOrCreateStudentSession(): Promise<{
         pseudonym: existing.pseudonym,
         cohort: existing.cohort,
         storageMode: getStorageMode(),
+        consentAcceptedAt: row.consent_accepted_at,
       },
     };
   }
@@ -63,7 +64,7 @@ export async function getOrCreateStudentSession(): Promise<{
   const { saltedUuid, pseudonym } = deriveSaltedIdentity(recoveryCode);
   const cohort = 'GLB300-2026';
 
-  await upsertAnonymousStudent({ id: saltedUuid, pseudonym, cohort });
+  const row = await upsertAnonymousStudent({ id: saltedUuid, pseudonym, cohort });
 
   const payload: StudentTokenPayload = {
     role: 'student',
@@ -80,6 +81,7 @@ export async function getOrCreateStudentSession(): Promise<{
       pseudonym,
       cohort,
       storageMode: getStorageMode(),
+      consentAcceptedAt: row.consent_accepted_at,
       recoveryCode,
     },
     cookieToken,

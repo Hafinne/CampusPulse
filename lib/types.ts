@@ -95,11 +95,18 @@ export interface QueueCapacityMetrics {
   capacityStatus: 'Optimal' | 'Moderate Load' | 'High Demand';
 }
 
+export interface BaselineDemographics {
+  academicYear?: 'prep' | 'year-1' | 'year-2' | 'year-3' | 'year-4' | 'grad' | 'prefer-not-to-say';
+  livingArrangement?: 'dorm' | 'family' | 'shared' | 'alone' | 'prefer-not-to-say';
+  economicComfort?: 'tight' | 'moderate' | 'comfortable' | 'prefer-not-to-say';
+}
+
 export interface StudentSessionInfo {
   studentId: string;
   pseudonym: string;
   cohort: string;
   storageMode: StorageMode;
+  consentAcceptedAt?: string | null;
   recoveryCode?: string; // Only returned on initial creation or explicit restore
 }
 

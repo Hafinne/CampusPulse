@@ -54,6 +54,7 @@ export default function DashboardPage() {
   const [topic, setTopic] = useState<string>('Academic Stress & Burnout');
   const [preference, setPreference] = useState<string>('Confidential 1-on-1 (Online)');
   const [studentNote, setStudentNote] = useState<string>('');
+  const [optionalContact, setOptionalContact] = useState<string>('');
   const [justSubmittedId, setJustSubmittedId] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async () => {
@@ -170,12 +171,14 @@ export default function DashboardPage() {
         topic,
         preference,
         studentNote,
+        optionalContact: optionalContact.trim() || undefined,
         moodLevel: latestMood,
         triggerSource: 'tier1_soft_nudge',
       });
       setSession(updatedSession);
       setMyRequests((prev) => [created, ...prev]);
       setJustSubmittedId(created.id);
+      setOptionalContact('');
       setShowBookingForm(false);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Failed to submit request.');
@@ -231,8 +234,8 @@ export default function DashboardPage() {
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Your 7-day personal energy rhythm, synced securely under a salted anonymous token.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Your 7-day well-being rhythm. Tap your ID badge for your recovery code.
           </p>
         </div>
 
@@ -366,28 +369,26 @@ export default function DashboardPage() {
             </span>
           </div>
 
-          <div className="space-y-1.5">
-            <h3 className="text-base sm:text-lg font-black text-amber-950 flex items-center gap-2">
+          <div className="space-y-1">
+            <h3 className="text-base font-black text-amber-950 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-600" />
-              Taking care of yourself matters 💛
+              Want to talk with a campus counselor?
             </h3>
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-              We noticed your last 4 reflections indicate your mood and energy have been lower than
-              usual. Would you like to send an <strong>anonymous consultation request</strong> to a
-              campus counselor under your salted pseudonym (
-              <span className="font-mono font-bold text-amber-900">{pseudonym}</span>)?
+            <p className="text-xs text-slate-700">
+              Your last {effectiveTier1.consecutiveLowDays} days have been lower than usual. You can
+              request a confidential chat under <strong className="font-mono">{pseudonym}</strong>.
             </p>
           </div>
 
           {!showBookingForm ? (
-            <div className="pt-1 flex flex-wrap items-center gap-3">
+            <div className="pt-1 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={handleOpenBooking}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 text-white font-bold text-xs hover:bg-violet-700 shadow-sm transition-all cursor-pointer"
               >
                 <MessageSquareHeart className="w-4 h-4 text-pink-200" />
-                <span>Request Anonymous Counselor Chat</span>
+                <span>Request Counselor Chat</span>
               </button>
 
               <Link
@@ -395,12 +396,8 @@ export default function DashboardPage() {
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-amber-300 text-amber-900 font-bold text-xs hover:bg-amber-100/60 transition-colors"
               >
                 <LifeBuoy className="w-3.5 h-3.5 text-amber-600" />
-                <span>View Self-Care &amp; Helplines</span>
+                <span>Support &amp; Helplines</span>
               </Link>
-
-              <span className="text-[11px] text-amber-800/80">
-                100% voluntary &amp; confidential • Persisted securely for Counselor Portal
-              </span>
             </div>
           ) : (
             /* INLINE SOFT-NUDGE APPOINTMENT BOOKING FORM */
@@ -465,15 +462,29 @@ export default function DashboardPage() {
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Brief Context Note for Counselor (Optional)
+                  Brief Note (Optional)
                 </label>
                 <textarea
                   rows={2}
                   maxLength={200}
                   value={studentNote}
                   onChange={(e) => setStudentNote(e.target.value)}
-                  placeholder="e.g., Feeling drained over the past 4 days with midterm deadlines..."
+                  placeholder="Optional context for your counselor..."
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 focus:border-violet-500 focus:bg-white outline-none resize-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Direct Contact — Email or Phone (Optional)
+                </label>
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={optionalContact}
+                  onChange={(e) => setOptionalContact(e.target.value)}
+                  placeholder="Leave blank to stay 100% anonymous (track slot here)"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 focus:border-violet-500 focus:bg-white outline-none"
                 />
               </div>
 

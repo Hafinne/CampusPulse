@@ -1,183 +1,154 @@
 import React from 'react';
 import {
-  Heart,
-  ShieldCheck,
-  AlertTriangle,
+  PhoneCall,
   Building2,
   Clock,
-  Compass,
   MapPin,
   ExternalLink,
   Coffee,
+  Compass,
+  Heart,
+  ShieldAlert,
 } from 'lucide-react';
 
 export default function SupportPage() {
   return (
-    <div className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
-      {/* Title */}
-      <div className="text-center max-w-xl mx-auto space-y-2">
-        <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-          Campus Support & Resources
+    <div className="py-8 sm:py-12 px-4 sm:px-6 max-w-3xl mx-auto space-y-6">
+      <div className="text-center space-y-1.5">
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          Campus Support &amp; Helplines
         </h1>
         <p className="text-xs sm:text-sm text-slate-500">
-          Seeking support is a sign of strength and self-awareness. You don&apos;t have to carry everything alone.
+          Confidential campus counseling and 24/7 crisis lines — always available.
         </p>
       </div>
 
-      {/* SECTION 1: GENERAL CAMPUS SUPPORT INFORMATION */}
-      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-purple-100 shadow-xs space-y-4">
-        <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100">
-          <div className="p-2 rounded-xl bg-violet-100 text-violet-700">
-            <Heart className="w-5 h-5 text-violet-600" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
-              Everyday Well-Being & Peer Support
-            </h2>
-            <p className="text-xs text-slate-500">Simple ways to reset during stressful weeks.</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs">
-          <div className="p-4 rounded-2xl bg-violet-50/60 border border-violet-100 space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-violet-950">
-              <Coffee className="w-4 h-4 text-violet-600" />
-              <span>Connect with Peers</span>
-            </div>
-            <p className="text-slate-600 leading-relaxed">
-              Grab a quick coffee or tea with a friend. Sharing honest feelings often shows you aren&apos;t the only one feeling stretched.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-sky-50/60 border border-sky-100 space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-sky-950">
-              <Compass className="w-4 h-4 text-sky-600" />
-              <span>Campus Quiet Spaces</span>
-            </div>
-            <p className="text-slate-600 leading-relaxed">
-              Take advantage of quiet study corners, campus green lawns, or student club lounges when you need a 15-minute mental breather.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-emerald-950">
-              <Building2 className="w-4 h-4 text-emerald-600" />
-              <span>Academic Advisors</span>
-            </div>
-            <p className="text-slate-600 leading-relaxed">
-              If course loads feel impossible, talk to course instructors or academic mentors about extensions or study strategies.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* SECTION 2: VOLUNTARY COUNSELING REFERRAL PLACEHOLDER */}
-      <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-purple-100 shadow-sm space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-2.5 py-0.5 rounded-full">
-              University Center Placeholder
-            </span>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 mt-1">
-              Campus Psychological Counseling & Guidance (PDRM)
-            </h2>
-          </div>
-          <span className="text-xs font-semibold text-slate-400">
-            Confidential & Free for Students
-          </span>
-        </div>
-
-        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          Most universities provide free, strictly confidential psychological counseling sessions for
-          enrolled students. Below is a placeholder for your university&apos;s verified public office details:
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-slate-800">
-              <MapPin className="w-4 h-4 text-violet-600" />
-              <span>Location</span>
-            </div>
-            <p className="text-slate-500">
-              [DEMO PLACEHOLDER: Student Center, Building B, Room 204]
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-slate-800">
-              <Clock className="w-4 h-4 text-violet-600" />
-              <span>Hours</span>
-            </div>
-            <p className="text-slate-500">
-              [DEMO PLACEHOLDER: Mon – Fri: 09:00 - 17:00]
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-slate-800">
-              <ExternalLink className="w-4 h-4 text-violet-600" />
-              <span>Appointments</span>
-            </div>
-            <p className="text-slate-500">
-              [DEMO PLACEHOLDER: Official portal e.g. pdrm.university.edu]
-            </p>
-          </div>
-        </div>
-
-        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-          <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-          <p>
-            <strong>Evaluation Transparency:</strong> CampusPulse is a demonstration frontend. It does not contact or transmit data to university counselors. Please book directly with your campus center.
-          </p>
-        </div>
-      </div>
-
-      {/* SECTION 3: CLEARLY IDENTIFIED EMERGENCY SUPPORT RESOURCES */}
-      <div className="bg-rose-50/70 rounded-3xl p-6 sm:p-7 border-2 border-rose-300 space-y-4">
-        <div className="flex items-center gap-3">
+      {/* 1. 24/7 CRISIS HELPLINES (FIRST FOR FAST ACCESS) */}
+      <div className="bg-rose-50/80 rounded-3xl p-5 sm:p-6 border-2 border-rose-200 space-y-3.5">
+        <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-xl bg-rose-600 text-white shrink-0">
-            <AlertTriangle className="w-5 h-5" />
+            <ShieldAlert className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-black text-rose-950">
-              Immediate Safety & Crisis Helplines
-            </h2>
+            <h2 className="text-base font-black text-rose-950">24/7 Immediate Crisis Support</h2>
             <p className="text-xs text-rose-800">
-              If you or someone around you is in acute emotional distress or immediate danger:
+              In immediate danger or acute distress, call directly:
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div className="bg-white p-4 rounded-2xl border border-rose-200 space-y-1">
-            <span className="font-bold text-rose-600 uppercase text-[11px] block">
-              National Emergency Dispatch
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <a
+            href="tel:112"
+            className="bg-white p-4 rounded-2xl border border-rose-200 hover:border-rose-400 transition-colors flex flex-col justify-between gap-1"
+          >
+            <span className="font-bold text-rose-600 text-[11px] uppercase flex items-center gap-1">
+              <PhoneCall className="w-3.5 h-3.5" /> Emergency (TR / EU)
             </span>
-            <p className="text-base font-black text-slate-900">
-              112 (EU / Turkey) &bull; 911 (US)
-            </p>
-            <p className="text-slate-500 text-[11px]">
-              Call directly for urgent ambulance, police, or emergency assistance.
-            </p>
-          </div>
+            <strong className="text-lg font-black text-slate-900">112</strong>
+            <span className="text-slate-500 text-[11px]">Acil Çağrı Merkezi</span>
+          </a>
 
-          <div className="bg-white p-4 rounded-2xl border border-rose-200 space-y-1">
-            <span className="font-bold text-rose-600 uppercase text-[11px] block">
-              National Crisis Hotline
+          <a
+            href="tel:183"
+            className="bg-white p-4 rounded-2xl border border-rose-200 hover:border-rose-400 transition-colors flex flex-col justify-between gap-1"
+          >
+            <span className="font-bold text-violet-700 text-[11px] uppercase flex items-center gap-1">
+              <PhoneCall className="w-3.5 h-3.5" /> Social Support (TR)
             </span>
-            <p className="text-base font-black text-slate-900">
-              988 (Suicide & Crisis Lifeline)
-            </p>
-            <p className="text-slate-500 text-[11px]">
-              Free, confidential 24/7 mental health crisis support hotline.
-            </p>
-          </div>
+            <strong className="text-lg font-black text-slate-900">Alo 183</strong>
+            <span className="text-slate-500 text-[11px]">24/7 psychological support</span>
+          </a>
+
+          <a
+            href="tel:988"
+            className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-violet-300 transition-colors flex flex-col justify-between gap-1"
+          >
+            <span className="font-bold text-slate-600 text-[11px] uppercase flex items-center gap-1">
+              <PhoneCall className="w-3.5 h-3.5" /> International / US
+            </span>
+            <strong className="text-lg font-black text-slate-900">988</strong>
+            <span className="text-slate-500 text-[11px]">Suicide &amp; Crisis Lifeline</span>
+          </a>
         </div>
-
-        <p className="text-[11px] text-rose-900/80 leading-relaxed">
-          <strong>Important:</strong> CampusPulse does not dispatch emergency services and has no automated intervention capability. Always reach out to public emergency numbers for acute safety situations.
-        </p>
       </div>
+
+      {/* 2. AGU PDRM CAMPUS COUNSELING */}
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-purple-100 shadow-xs space-y-4">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-violet-100 text-violet-700">
+              <Heart className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-black text-slate-900">
+                AGU Psychological Counseling (PDRM)
+              </h2>
+              <p className="text-xs text-slate-500">Free &amp; strictly confidential for AGU students</p>
+            </div>
+          </div>
+          <a
+            href="https://www.agu.edu.tr"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-xs font-bold text-violet-700 hover:underline"
+          >
+            <span>agu.edu.tr</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <span className="font-bold text-slate-800 flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-violet-600" /> Location
+            </span>
+            <p className="text-slate-600">AGU Sümer Campus, Kayseri (Student Center / PDRM)</p>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <span className="font-bold text-slate-800 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-violet-600" /> Office Hours
+            </span>
+            <p className="text-slate-600">Mon – Fri • 08:30 – 17:30</p>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+            <span className="font-bold text-slate-800 flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-violet-600" /> Appointments
+            </span>
+            <p className="text-slate-600">AGU Student Affairs / PDRM or anonymous request via CampusPulse</p>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. EVERYDAY RESETS */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div className="p-4 rounded-2xl bg-white border border-purple-100 space-y-1">
+          <span className="font-bold text-violet-950 flex items-center gap-1.5">
+            <Coffee className="w-4 h-4 text-violet-600" /> Connect with Peers
+          </span>
+          <p className="text-slate-500">Take a short coffee break with a classmate or friend.</p>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-white border border-purple-100 space-y-1">
+          <span className="font-bold text-sky-950 flex items-center gap-1.5">
+            <Compass className="w-4 h-4 text-sky-600" /> Campus Quiet Spaces
+          </span>
+          <p className="text-slate-500">Step outside to Sümer Campus lawns or quiet library corners.</p>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-white border border-purple-100 space-y-1">
+          <span className="font-bold text-emerald-950 flex items-center gap-1.5">
+            <Building2 className="w-4 h-4 text-emerald-600" /> Academic Advisors
+          </span>
+          <p className="text-slate-500">Talk to instructors early if course loads feel overwhelming.</p>
+        </div>
+      </div>
+
+      <p className="text-center text-[11px] text-slate-400">
+        CampusPulse is a voluntary daily check-in tool and does not replace professional counseling.
+      </p>
     </div>
   );
 }

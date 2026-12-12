@@ -1,164 +1,99 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Sparkles,
-  ArrowRight,
-  BarChart2,
-  LifeBuoy,
-  Lock,
-  Clock,
-  ShieldCheck,
-} from 'lucide-react';
+import { ArrowRight, BarChart2, LifeBuoy, Lock, Clock } from 'lucide-react';
 import { MOOD_CONFIGS, MoodLevel } from '../lib/types';
+import OnboardingModal from '../components/OnboardingModal';
 
 export default function HomePage() {
   const router = useRouter();
-  const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(null);
-
   const moodLevels: MoodLevel[] = [1, 2, 3, 4, 5];
 
-  const handleContinue = () => {
-    if (selectedMood) {
-      router.push(`/check-in?mood=${selectedMood}`);
-    } else {
-      router.push('/check-in');
-    }
+  // Fitts's Law <15s optimization: tapping an emoji immediately launches Step 2
+  const handleSelectMood = (level: MoodLevel) => {
+    router.push(`/check-in?mood=${level}`);
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-140px)] flex flex-col justify-center py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
-      {/* Background soft pastel blur */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl h-80 bg-gradient-to-tr from-purple-200/40 via-pink-100/30 to-amber-100/30 blur-3xl -z-10 rounded-full pointer-events-none" />
+    <div className="relative min-h-[calc(100vh-140px)] flex flex-col justify-center py-8 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto">
+      <OnboardingModal />
 
-      {/* MAIN CHECK-IN HERO CARD */}
-      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 border-2 border-purple-100 shadow-xl shadow-purple-500/5 text-center space-y-6">
-        {/* Friendly greeting */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-xl h-72 bg-gradient-to-tr from-purple-200/40 via-pink-100/30 to-amber-100/30 blur-3xl -z-10 rounded-full pointer-events-none" />
+
+      {/* CLEAN HERO CHECK-IN CARD */}
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 border border-purple-100 shadow-xl shadow-purple-500/5 text-center space-y-6">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-bold border border-violet-200">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>Daily 15-Second Reflection</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight">
-            Hey! How are you feeling today?
+          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
+            How are you feeling today?
           </h1>
-
-          <p className="text-sm sm:text-base text-slate-600 max-w-lg mx-auto">
-            Choose the emoji that matches your mood and campus energy right now.
+          <p className="text-xs sm:text-sm text-slate-500">
+            Tap one emoji to start your 15-second check-in.
           </p>
         </div>
 
-        {/* Five expressive clickable emojis */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 max-w-2xl mx-auto pt-2">
+        {/* 5 Large Thumb-Friendly Emojis (1-Tap Instant Launch) */}
+        <div className="grid grid-cols-5 gap-2 sm:gap-3.5 max-w-xl mx-auto">
           {moodLevels.map((level) => {
             const config = MOOD_CONFIGS[level];
-            const isSelected = selectedMood === level;
-
             return (
               <button
                 key={level}
                 type="button"
-                onClick={() => setSelectedMood(level)}
-                className={`group flex flex-col items-center justify-between p-4 rounded-3xl border-2 transition-all duration-200 cursor-pointer ${
-                  isSelected
-                    ? `${config.bgLight} ${config.borderColor} scale-105 shadow-md ${config.ringColor} ring-2 ring-offset-2 ring-offset-white`
-                    : 'bg-slate-50/70 border-slate-200 hover:border-violet-300 hover:scale-102 hover:bg-white'
-                }`}
+                onClick={() => handleSelectMood(level)}
+                className="group flex flex-col items-center justify-center py-3.5 sm:py-5 px-1.5 rounded-2xl sm:rounded-3xl border-2 border-slate-100 bg-slate-50/70 hover:bg-white hover:border-violet-300 hover:shadow-md active:scale-95 transition-all cursor-pointer min-h-[88px]"
               >
-                <span className="text-4xl sm:text-5xl my-1 group-hover:scale-110 transition-transform">
+                <span className="text-3xl sm:text-5xl group-hover:scale-110 transition-transform">
                   {config.emoji}
                 </span>
-                <span
-                  className={`font-black text-xs sm:text-sm mt-2 ${
-                    isSelected ? config.textColor : 'text-slate-700'
-                  }`}
-                >
+                <span className="font-bold text-[10px] sm:text-xs text-slate-700 mt-1.5 leading-tight">
                   {config.label}
-                </span>
-                <span className="text-[10px] text-slate-400 leading-tight hidden sm:block mt-0.5">
-                  Level {level}
                 </span>
               </button>
             );
           })}
         </div>
 
-        {/* Selected feedback & Continue button */}
-        <div className="pt-3 max-w-md mx-auto space-y-3">
-          <button
-            type="button"
-            onClick={handleContinue}
-            className="w-full inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-gradient-to-r from-violet-600 via-purple-600 to-pink-600 text-white font-extrabold text-base shadow-lg shadow-violet-500/25 hover:shadow-xl hover:shadow-violet-500/35 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer"
-          >
-            <span>{selectedMood ? 'Continue Check-in' : 'Start Check-in'}</span>
-            <ArrowRight className="w-5 h-5" />
-          </button>
-
-          {selectedMood && (
-            <p className="text-xs text-violet-700 font-semibold animate-pop-in">
-              Selected: {MOOD_CONFIGS[selectedMood].emoji} {MOOD_CONFIGS[selectedMood].label} —{' '}
-              {MOOD_CONFIGS[selectedMood].subtitle}
-            </p>
-          )}
-        </div>
-
-        {/* Reassurance pills */}
-        <div className="pt-2 flex items-center justify-center gap-4 text-xs text-slate-400 flex-wrap">
+        {/* Minimal Trust Line */}
+        <div className="flex items-center justify-center gap-4 text-[11px] text-slate-400">
           <span className="inline-flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-violet-500" /> Takes ~15 seconds
+            <Clock className="w-3.5 h-3.5 text-violet-500" /> Under 15s
           </span>
           <span>•</span>
           <span className="inline-flex items-center gap-1">
-            <Lock className="w-3.5 h-3.5 text-emerald-600" /> Anonymous & voluntary
-          </span>
-          <span>•</span>
-          <span className="inline-flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-sky-600" /> No student IDs collected
+            <Lock className="w-3.5 h-3.5 text-emerald-600" /> Anonymous &amp; voluntary
           </span>
         </div>
       </div>
 
-      {/* QUICK SECONDARY CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+      {/* COMPACT SECONDARY LINKS */}
+      <div className="grid grid-cols-2 gap-3 mt-5">
         <Link
           href="/dashboard"
-          className="p-4 rounded-2xl bg-white/80 border border-slate-200/80 hover:border-violet-200 hover:bg-white shadow-xs transition-all flex items-center justify-between group"
+          className="p-4 rounded-2xl bg-white/90 border border-slate-200/80 hover:border-violet-200 shadow-xs transition-all flex items-center justify-between group"
         >
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-sky-50 text-sky-600 group-hover:scale-105 transition-transform">
-              <BarChart2 className="w-5 h-5" />
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-sky-50 text-sky-600">
+              <BarChart2 className="w-4 h-4" />
             </div>
-            <div className="text-left">
-              <h4 className="text-sm font-bold text-slate-800">My Progress</h4>
-              <p className="text-xs text-slate-500">View your weekly energy rhythm</p>
-            </div>
+            <span className="text-xs sm:text-sm font-bold text-slate-800">My Progress</span>
           </div>
-          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-violet-600 group-hover:translate-x-0.5 transition-all" />
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-violet-600 transition-colors" />
         </Link>
 
         <Link
           href="/support"
-          className="p-4 rounded-2xl bg-white/80 border border-slate-200/80 hover:border-violet-200 hover:bg-white shadow-xs transition-all flex items-center justify-between group"
+          className="p-4 rounded-2xl bg-white/90 border border-slate-200/80 hover:border-violet-200 shadow-xs transition-all flex items-center justify-between group"
         >
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-rose-50 text-rose-600 group-hover:scale-105 transition-transform">
-              <LifeBuoy className="w-5 h-5" />
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-rose-50 text-rose-600">
+              <LifeBuoy className="w-4 h-4" />
             </div>
-            <div className="text-left">
-              <h4 className="text-sm font-bold text-slate-800">Get Support</h4>
-              <p className="text-xs text-slate-500">Counseling info & emergency hotlines</p>
-            </div>
+            <span className="text-xs sm:text-sm font-bold text-slate-800">Get Support</span>
           </div>
-          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-violet-600 group-hover:translate-x-0.5 transition-all" />
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-violet-600 transition-colors" />
         </Link>
-      </div>
-
-      {/* PILOT NOTICE */}
-      <div className="mt-8 text-center text-xs text-slate-400 max-w-xl mx-auto">
-        GLB300 Interdisciplinary Project • Salted Cryptographic Anonymous Tokens • Non-diagnostic
       </div>
     </div>
   );

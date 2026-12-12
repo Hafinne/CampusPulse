@@ -23,6 +23,7 @@ export async function POST(request: Request) {
       source?: string;
       alsoRequestCallback?: boolean;
       preference?: string;
+      optionalContact?: string;
     };
 
     const { alert, deduplicated } = await createCrisisAlert({
@@ -32,16 +33,22 @@ export async function POST(request: Request) {
       source: body.source || 'crisis_modal_escalation',
     });
 
+    const cleanContact =
+      typeof body.optionalContact === 'string' ? body.optionalContact.trim().slice(0, 80) : '';
+
     let callbackRequest = null;
-    if (body.alsoRequestCallback) {
+    if (body.alsoRequestCallback || cleanContact) {
+      const baseNote =
+        'Student requested immediate anonymous counselor follow-up from the Tier 2 24/7 support protocol.';
       callbackRequest = await createStudentCounselorRequest({
         studentId: session.studentId,
         pseudonym: session.pseudonym,
         topic: 'Urgent Tier 2 Acute Support Request',
-        preference: body.preference || 'Immediate On-Duty Counselor Outreach (Online / PDRM)',
+        preference: body.preference || 'Immediate On-Duty Counselor Outreach (Online / AGU PDRM)',
         moodLevel: 1,
-        studentNote:
-          'Student requested immediate anonymous counselor follow-up from the Tier 2 24/7 support protocol.',
+        studentNote: cleanContact
+          ? `${baseNote} [Optional Contact: ${cleanContact}]`.slice(0, 300)
+          : baseNote,
         triggerSource: 'tier2_crisis',
       });
     }

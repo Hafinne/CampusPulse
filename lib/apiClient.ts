@@ -1,4 +1,5 @@
 import {
+  BaselineDemographics,
   CampusAggregateMetrics,
   CampusFeeling,
   CheckInEntry,
@@ -233,6 +234,7 @@ export async function dispatchCrisisAlert(input?: {
   source?: string;
   alsoRequestCallback?: boolean;
   preference?: string;
+  optionalContact?: string;
 }): Promise<{
   alert: CrisisAlert;
   deduplicated: boolean;
@@ -279,6 +281,7 @@ export async function submitCounselorRequest(input: {
   topic: string;
   preference: string;
   studentNote: string;
+  optionalContact?: string;
   moodLevel: MoodLevel;
   triggerSource?: TriggerSource;
 }): Promise<{ request: CounselorRequest; session: StudentSessionInfo }> {
@@ -392,4 +395,39 @@ export async function fetchCounselorAnalytics(): Promise<PilotAnalyticsData> {
     cache: 'no-store',
   });
   return parseJson<PilotAnalyticsData>(res);
+}
+
+// -----------------------------------------------------------------------------
+// One-Time Privacy Consent & Optional Anonymous Baseline Demographics
+// -----------------------------------------------------------------------------
+export async function fetchOnboardingStatus(): Promise<{
+  consentAccepted: boolean;
+  session: StudentSessionInfo;
+}> {
+  const res = await fetch('/api/onboarding', {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  const data = await parseJson<{
+    consentAccepted: boolean;
+    session: StudentSessionInfo;
+  }>(res);
+  captureRecoveryCode(data.session);
+  return data;
+}
+
+export async function submitOnboarding(input: {
+  consentAccepted: boolean;
+  baseline?: BaselineDemographics;
+}): Promise<{ ok: boolean; session: StudentSessionInfo }> {
+  const res = await fetch('/api/onboarding', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ ok: boolean; session: StudentSessionInfo }>(res);
+  captureRecoveryCode(data.session);
+  return data;
 }
