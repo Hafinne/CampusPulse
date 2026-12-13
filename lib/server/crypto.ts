@@ -9,16 +9,34 @@ const DEV_FALLBACK_SESSION_SECRET = 'campuspulse-dev-session-secret-change-in-pr
 // Unambiguous Base32-like alphabet (excludes 0, O, 1, I, L)
 const RECOVERY_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
+const DEV_FALLBACK_COUNSELOR_CODE = 'AGU-PDRM-2026';
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+
+/**
+ * Dev fallbacks are public (they are in this repo). In production a missing or
+ * weak secret must fail loudly instead of silently using a known value.
+ */
+function requireSecret(name: string, minLength: number, devFallback: string): string {
+  const value = process.env[name];
+  if (value && value.length >= minLength && value !== devFallback) return value;
+  if (IS_PRODUCTION) {
+    throw new Error(
+      `[CampusPulse] ${name} must be set to a private value (min ${minLength} chars) in production.`
+    );
+  }
+  return value || devFallback;
+}
+
 function getPseudonymSalt(): string {
-  return process.env.CAMPUSPULSE_PSEUDONYM_SALT || DEV_FALLBACK_SALT;
+  return requireSecret('CAMPUSPULSE_PSEUDONYM_SALT', 32, DEV_FALLBACK_SALT);
 }
 
 function getSessionSecret(): string {
-  return process.env.CAMPUSPULSE_SESSION_SECRET || DEV_FALLBACK_SESSION_SECRET;
+  return requireSecret('CAMPUSPULSE_SESSION_SECRET', 32, DEV_FALLBACK_SESSION_SECRET);
 }
 
 export function getCounselorAccessCode(): string {
-  return process.env.COUNSELOR_ACCESS_CODE || 'AGU-PDRM-2026';
+  return requireSecret('COUNSELOR_ACCESS_CODE', 12, DEV_FALLBACK_COUNSELOR_CODE);
 }
 
 /**

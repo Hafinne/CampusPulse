@@ -10,6 +10,7 @@ import {
   createStudentCounselorRequest,
 } from '../../../lib/server/repository';
 import { parseContactConsent } from '../../../lib/contact';
+import { TEST_TOOLS_ENABLED } from '../../../lib/featureFlags';
 
 /**
  * POST /api/crisis-alerts
@@ -38,7 +39,11 @@ export async function POST(request: Request) {
       studentId: session.studentId,
       pseudonym: session.pseudonym,
       severity: 'high',
-      source: body.source || 'crisis_modal_escalation',
+      // Only the known sources are accepted; demo previews only when test tools are on
+      source:
+        TEST_TOOLS_ENABLED && body.source === 'tier2_demo_preview'
+          ? 'tier2_demo_preview'
+          : 'crisis_modal_escalation',
     });
 
     let callbackRequest = null;

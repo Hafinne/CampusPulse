@@ -3,6 +3,10 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 let cachedAdminClient: SupabaseClient | null = null;
 
 export function isSupabaseConfigured(): boolean {
+  // Local dev opt-out: keep localhost experiments out of the live pilot database
+  if (process.env.CAMPUSPULSE_FORCE_LOCAL_DB === '1' && process.env.NODE_ENV !== 'production') {
+    return false;
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   return Boolean(
