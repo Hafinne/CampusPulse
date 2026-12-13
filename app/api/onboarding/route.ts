@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import type { BaselineDemographics } from '../../../lib/types';
+import { BASELINE_OPTIONS, type BaselineDemographics } from '../../../lib/types';
 import { STUDENT_COOKIE_NAME } from '../../../lib/server/crypto';
 import {
   getCookieOptions,
@@ -8,17 +8,18 @@ import {
 } from '../../../lib/server/session';
 import { saveStudentConsentAndBaseline } from '../../../lib/server/repository';
 
-const VALID_YEARS = new Set([
-  'prep',
-  'year-1',
-  'year-2',
-  'year-3',
-  'year-4',
-  'grad',
-  'prefer-not-to-say',
-]);
-const VALID_LIVING = new Set(['dorm', 'family', 'shared', 'alone', 'prefer-not-to-say']);
-const VALID_ECON = new Set(['tight', 'moderate', 'comfortable', 'prefer-not-to-say']);
+function pickBaseline(raw: unknown): BaselineDemographics | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const input = raw as Record<string, unknown>;
+  const clean: Record<string, string> = {};
+  for (const [field, allowed] of Object.entries(BASELINE_OPTIONS)) {
+    const value = input[field];
+    if (typeof value === 'string' && (allowed as readonly string[]).includes(value)) {
+      clean[field] = value;
+    }
+  }
+  return Object.keys(clean).length > 0 ? (clean as BaselineDemographics) : undefined;
+}
 
 export async function GET() {
   try {
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
     const { session, cookieToken } = await getOrCreateStudentSession();
     const body = (await request.json().catch(() => ({}))) as {
       consentAccepted?: boolean;
-      baseline?: BaselineDemographics;
+      baseline?: unknown;
     };
 
     if (body.consentAccepted !== true) {
@@ -56,22 +57,7 @@ export async function POST(request: Request) {
       );
     }
 
-    let cleanBaseline: BaselineDemographics | undefined;
-    if (body.baseline && typeof body.baseline === 'object') {
-      const candidate: BaselineDemographics = {};
-      if (body.baseline.academicYear && VALID_YEARS.has(body.baseline.academicYear)) {
-        candidate.academicYear = body.baseline.academicYear;
-      }
-      if (body.baseline.livingArrangement && VALID_LIVING.has(body.baseline.livingArrangement)) {
-        candidate.livingArrangement = body.baseline.livingArrangement;
-      }
-      if (body.baseline.economicComfort && VALID_ECON.has(body.baseline.economicComfort)) {
-        candidate.economicComfort = body.baseline.economicComfort;
-      }
-      if (Object.keys(candidate).length > 0) {
-        cleanBaseline = candidate;
-      }
-    }
+    const cleanBaseline = pickBaseline(body.baseline);
 
     const consentAcceptedAt = await saveStudentConsentAndBaseline({
       studentId: session.studentId,

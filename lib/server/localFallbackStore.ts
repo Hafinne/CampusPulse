@@ -2,7 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {
+  AgeRange,
   CampusFeeling,
+  IncomeLevel,
+  ParentsLivingStatus,
+  ParentsMaritalStatus,
+  SettlementType,
   MoodLevel,
   PeerObservation,
   RequestStatus,
@@ -77,6 +82,17 @@ export interface StoredTelemetryRow {
   created_at: string;
 }
 
+export interface StoredBaselineRow {
+  student_id: string;
+  age_range: AgeRange | null;
+  settlement_type: SettlementType | null;
+  income_level: IncomeLevel | null;
+  parents_marital_status: ParentsMaritalStatus | null;
+  parents_living_status: ParentsLivingStatus | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface LocalDbSchema {
   anonymous_students: StoredStudentRow[];
   check_ins: StoredCheckInRow[];
@@ -84,6 +100,7 @@ export interface LocalDbSchema {
   peer_signals: StoredPeerSignalRow[];
   crisis_alerts: StoredCrisisAlertRow[];
   telemetry_events: StoredTelemetryRow[];
+  student_baselines: StoredBaselineRow[];
 }
 
 const LOCAL_DB_PATH = path.join(process.cwd(), '.campuspulse-local-db.json');
@@ -96,6 +113,7 @@ function createEmptyDb(): LocalDbSchema {
     peer_signals: [],
     crisis_alerts: [],
     telemetry_events: [],
+    student_baselines: [],
   };
 }
 
@@ -115,6 +133,7 @@ export function readLocalDb(): LocalDbSchema {
       peer_signals: Array.isArray(parsed.peer_signals) ? parsed.peer_signals : [],
       crisis_alerts: Array.isArray(parsed.crisis_alerts) ? parsed.crisis_alerts : [],
       telemetry_events: Array.isArray(parsed.telemetry_events) ? parsed.telemetry_events : [],
+      student_baselines: Array.isArray(parsed.student_baselines) ? parsed.student_baselines : [],
     };
   } catch {
     return createEmptyDb();

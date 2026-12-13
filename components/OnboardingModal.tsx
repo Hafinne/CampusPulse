@@ -7,43 +7,74 @@ import { fetchOnboardingStatus, submitOnboarding } from '../lib/apiClient';
 
 const CONSENT_LOCAL_KEY = 'campuspulse_consent_accepted_v1';
 
-const YEAR_OPTIONS: { value: NonNullable<BaselineDemographics['academicYear']>; label: string }[] = [
-  { value: 'prep', label: 'Prep' },
-  { value: 'year-1', label: '1st' },
-  { value: 'year-2', label: '2nd' },
-  { value: 'year-3', label: '3rd' },
-  { value: 'year-4', label: '4th' },
-  { value: 'grad', label: 'Grad' },
-];
+type BaselineField = keyof Required<BaselineDemographics>;
 
-const LIVING_OPTIONS: {
-  value: NonNullable<BaselineDemographics['livingArrangement']>;
-  label: string;
-}[] = [
-  { value: 'dorm', label: 'Dorm' },
-  { value: 'family', label: 'With Family' },
-  { value: 'shared', label: 'Shared Flat' },
-  { value: 'alone', label: 'Alone' },
-];
+const PREFER_NOT = { value: 'prefer-not-to-say', label: 'Prefer not to say' } as const;
 
-const ECON_OPTIONS: {
-  value: NonNullable<BaselineDemographics['economicComfort']>;
+// Psychology-team baseline questions (all optional, asked once on first visit).
+const BASELINE_QUESTIONS: {
+  field: BaselineField;
   label: string;
+  options: { value: string; label: string }[];
 }[] = [
-  { value: 'tight', label: 'Tight' },
-  { value: 'moderate', label: 'Balanced' },
-  { value: 'comfortable', label: 'Comfortable' },
+  {
+    field: 'ageRange',
+    label: 'Age',
+    options: [
+      { value: '17-18', label: '17–18' },
+      { value: '19-20', label: '19–20' },
+      { value: '21-22', label: '21–22' },
+      { value: '23-plus', label: '23+' },
+      PREFER_NOT,
+    ],
+  },
+  {
+    field: 'settlementType',
+    label: 'Where does your family live?',
+    options: [
+      { value: 'village', label: 'Village' },
+      { value: 'town', label: 'Town' },
+      { value: 'city-center', label: 'City center' },
+      PREFER_NOT,
+    ],
+  },
+  {
+    field: 'incomeLevel',
+    label: 'How would you describe your monthly income?',
+    options: [
+      { value: 'low', label: 'Low' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'high', label: 'High' },
+      PREFER_NOT,
+    ],
+  },
+  {
+    field: 'parentsMaritalStatus',
+    label: 'Are your parents married?',
+    options: [
+      { value: 'married', label: 'Married' },
+      { value: 'divorced-separated', label: 'Divorced / Separated' },
+      { value: 'other', label: 'Other' },
+      PREFER_NOT,
+    ],
+  },
+  {
+    field: 'parentsLivingStatus',
+    label: 'Are your parents alive?',
+    options: [
+      { value: 'both-alive', label: 'Both alive' },
+      { value: 'only-mother-alive', label: 'Only mother' },
+      { value: 'only-father-alive', label: 'Only father' },
+      { value: 'neither-alive', label: 'Neither' },
+      PREFER_NOT,
+    ],
+  },
 ];
 
 export default function OnboardingModal() {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [academicYear, setAcademicYear] =
-    useState<BaselineDemographics['academicYear']>(undefined);
-  const [livingArrangement, setLivingArrangement] =
-    useState<BaselineDemographics['livingArrangement']>(undefined);
-  const [economicComfort, setEconomicComfort] =
-    useState<BaselineDemographics['economicComfort']>(undefined);
+  const [answers, setAnswers] = useState<Partial<Record<BaselineField, string>>>({});
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -73,13 +104,9 @@ export default function OnboardingModal() {
   const finish = async (includeBaseline: boolean) => {
     setSaving(true);
     try {
-      const baseline: BaselineDemographics | undefined = includeBaseline
-        ? {
-            academicYear: academicYear || 'prefer-not-to-say',
-            livingArrangement: livingArrangement || 'prefer-not-to-say',
-            economicComfort: economicComfort || 'prefer-not-to-say',
-          }
-        : undefined;
+      // Only answered questions are sent; unanswered stay empty (skipped),
+      // which researchers can distinguish from an explicit "Prefer not to say".
+      const baseline = includeBaseline ? (answers as BaselineDemographics) : undefined;
 
       await submitOnboarding({ consentAccepted: true, baseline });
       localStorage.setItem(CONSENT_LOCAL_KEY, '1');
@@ -93,7 +120,15 @@ export default function OnboardingModal() {
     }
   };
 
-  const hasSelectedAny = Boolean(academicYear || livingArrangement || economicComfort);
+  const hasSelectedAny = Object.keys(answers).length > 0;
+
+  const toggleAnswer = (field: BaselineField, value: string) =>
+    setAnswers((prev) => {
+      const next = { ...prev };
+      if (next[field] === value) delete next[field];
+      else next[field] = value;
+      return next;
+    });
 
   return (
     <div
@@ -154,78 +189,28 @@ export default function OnboardingModal() {
               </span>
             </div>
 
-            {/* Academic Year */}
-            <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-slate-500 block">Academic Year</span>
-              <div className="flex flex-wrap gap-1.5">
-                {YEAR_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() =>
-                      setAcademicYear((prev) => (prev === opt.value ? undefined : opt.value))
-                    }
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
-                      academicYear === opt.value
-                        ? 'bg-violet-600 text-white border-violet-600'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-violet-300'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+            {BASELINE_QUESTIONS.map((q) => (
+              <div key={q.field} className="space-y-1.5">
+                <span className="text-[11px] font-semibold text-slate-500 block">{q.label}</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {q.options.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={answers[q.field] === opt.value}
+                      onClick={() => toggleAnswer(q.field, opt.value)}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                        answers[q.field] === opt.value
+                          ? 'bg-violet-600 text-white border-violet-600'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-violet-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-
-            {/* Living Arrangement */}
-            <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-slate-500 block">
-                Living Situation
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {LIVING_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() =>
-                      setLivingArrangement((prev) => (prev === opt.value ? undefined : opt.value))
-                    }
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
-                      livingArrangement === opt.value
-                        ? 'bg-violet-600 text-white border-violet-600'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-violet-300'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Perceived Economic Comfort */}
-            <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-slate-500 block">
-                Perceived Economic Comfort
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {ECON_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() =>
-                      setEconomicComfort((prev) => (prev === opt.value ? undefined : opt.value))
-                    }
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
-                      economicComfort === opt.value
-                        ? 'bg-violet-600 text-white border-violet-600'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-violet-300'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
 
           {/* Actions */}

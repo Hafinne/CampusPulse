@@ -1,5 +1,6 @@
 import {
   AnonymizedExportCheckIn,
+  AnonymizedExportParticipant,
   BaselineDemographics,
   CampusAggregateMetrics,
   CampusFeeling,
@@ -27,6 +28,7 @@ import { getSupabaseAdmin, isSupabaseConfigured } from './supabase';
 import {
   newUuid,
   readLocalDb,
+  StoredBaselineRow,
   StoredCheckInRow,
   StoredCounselorRequestRow,
   StoredCrisisAlertRow,
@@ -229,12 +231,29 @@ export async function findAnonymousStudent(id: string): Promise<StoredStudentRow
   return db.anonymous_students.find((s) => s.id === id) || null;
 }
 
+function toBaselineRow(
+  studentId: string,
+  baseline: BaselineDemographics,
+  now: string
+): Omit<StoredBaselineRow, 'created_at'> {
+  return {
+    student_id: studentId,
+    age_range: baseline.ageRange ?? null,
+    settlement_type: baseline.settlementType ?? null,
+    income_level: baseline.incomeLevel ?? null,
+    parents_marital_status: baseline.parentsMaritalStatus ?? null,
+    parents_living_status: baseline.parentsLivingStatus ?? null,
+    updated_at: now,
+  };
+}
+
 export async function saveStudentConsentAndBaseline(input: {
   studentId: string;
   baseline?: BaselineDemographics;
 }): Promise<string> {
   const now = new Date().toISOString();
   const supabase = getSupabaseAdmin();
+  const hasBaseline = Boolean(input.baseline && Object.keys(input.baseline).length > 0);
 
   if (supabase) {
     const { error } = await supabase
@@ -246,12 +265,13 @@ export async function saveStudentConsentAndBaseline(input: {
       throw new Error(`Supabase saveStudentConsentAndBaseline failed: ${error.message}`);
     }
 
-    if (input.baseline && Object.keys(input.baseline).length > 0) {
-      await supabase.from('telemetry_events').insert({
-        student_id: input.studentId,
-        event_type: 'baseline_demographics',
-        metadata: input.baseline as Record<string, unknown>,
-      });
+    if (hasBaseline && input.baseline) {
+      const { error: baselineError } = await supabase
+        .from('student_baselines')
+        .upsert(toBaselineRow(input.studentId, input.baseline, now), { onConflict: 'student_id' });
+      if (baselineError) {
+        throw new Error(`Supabase student_baselines upsert failed: ${baselineError.message}`);
+      }
     }
 
     return now;
@@ -263,14 +283,14 @@ export async function saveStudentConsentAndBaseline(input: {
     student.consent_accepted_at = now;
     student.last_active_at = now;
   }
-  if (input.baseline && Object.keys(input.baseline).length > 0) {
-    db.telemetry_events.unshift({
-      id: newUuid(),
-      student_id: input.studentId,
-      event_type: 'baseline_demographics',
-      metadata: input.baseline as Record<string, unknown>,
-      created_at: now,
-    });
+  if (hasBaseline && input.baseline) {
+    const row = toBaselineRow(input.studentId, input.baseline, now);
+    const existing = db.student_baselines.find((b) => b.student_id === input.studentId);
+    if (existing) {
+      Object.assign(existing, row);
+    } else {
+      db.student_baselines.push({ ...row, created_at: now });
+    }
   }
   writeLocalDb(db);
   return now;
@@ -1170,9 +1190,11 @@ export async function getPilotAnalytics(): Promise<PilotAnalyticsData> {
   >[] = [];
   let peerSignals: Pick<StoredPeerSignalRow, 'id' | 'reviewed' | 'created_at'>[] = [];
   let telemetryEvents: StoredTelemetryRow[] = [];
+  let baselines: StoredBaselineRow[] = [];
 
   if (supabase) {
-    const [studentsRes, checkInsRes, requestsRes, peerRes, telemetryRes] = await Promise.all([
+    const [studentsRes, checkInsRes, requestsRes, peerRes, telemetryRes, baselinesRes] =
+      await Promise.all([
       supabase.from('anonymous_students').select('id, cohort, created_at, last_active_at'),
       supabase
         .from('check_ins')
@@ -1191,6 +1213,7 @@ export async function getPilotAnalytics(): Promise<PilotAnalyticsData> {
         .select('id, student_id, event_type, metadata, created_at')
         .order('created_at', { ascending: false })
         .limit(2000),
+      supabase.from('student_baselines').select('*'),
     ]);
 
     if (studentsRes.error) throw new Error(`Supabase analytics students failed: ${studentsRes.error.message}`);
@@ -1198,12 +1221,14 @@ export async function getPilotAnalytics(): Promise<PilotAnalyticsData> {
     if (requestsRes.error) throw new Error(`Supabase analytics requests failed: ${requestsRes.error.message}`);
     if (peerRes.error) throw new Error(`Supabase analytics peer_signals failed: ${peerRes.error.message}`);
     if (telemetryRes.error) throw new Error(`Supabase analytics telemetry failed: ${telemetryRes.error.message}`);
+    if (baselinesRes.error) throw new Error(`Supabase analytics student_baselines failed: ${baselinesRes.error.message}`);
 
     students = (studentsRes.data || []) as typeof students;
     checkIns = (checkInsRes.data || []) as StoredCheckInRow[];
     requests = (requestsRes.data || []) as typeof requests;
     peerSignals = (peerRes.data || []) as typeof peerSignals;
     telemetryEvents = (telemetryRes.data || []) as StoredTelemetryRow[];
+    baselines = (baselinesRes.data || []) as StoredBaselineRow[];
   } else {
     const db = readLocalDb();
     students = db.anonymous_students;
@@ -1215,7 +1240,24 @@ export async function getPilotAnalytics(): Promise<PilotAnalyticsData> {
     telemetryEvents = [...db.telemetry_events].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
+    baselines = db.student_baselines;
   }
+
+  // Anonymous participant refs (P-001, P-002, ...) ordered by enrollment time.
+  // Lets researchers join check-ins with baseline answers without exposing
+  // UUIDs or pseudonyms. Refs stay stable across exports.
+  const participantRefById = new Map<string, string>();
+  const participantRefOf = (sid: string): string => {
+    let ref = participantRefById.get(sid);
+    if (!ref) {
+      ref = `P-${String(participantRefById.size + 1).padStart(3, '0')}`;
+      participantRefById.set(sid, ref);
+    }
+    return ref;
+  };
+  [...students]
+    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+    .forEach((s) => participantRefOf(s.id));
 
   // 1. Weekly Cohort Engagement Rate (>= 40% active users with >= 3 check-ins/week)
   const sevenDaysAgoDate = new Date(Date.now() - 7 * 86_400_000).toISOString().split('T')[0];
@@ -1365,6 +1407,7 @@ export async function getPilotAnalytics(): Promise<PilotAnalyticsData> {
 
     return {
       recordRef: `CHK-${String(index + 1).padStart(4, '0')}`,
+      participantRef: participantRefOf(row.student_id),
       checkInDate: row.check_in_date,
       timestamp: row.created_at,
       moodScore,
@@ -1380,6 +1423,17 @@ export async function getPilotAnalytics(): Promise<PilotAnalyticsData> {
       crisisTriggered: Boolean(row.crisis_triggered),
     };
   });
+
+  const participants: AnonymizedExportParticipant[] = baselines
+    .map((b) => ({
+      participantRef: participantRefOf(b.student_id),
+      ageRange: b.age_range ?? undefined,
+      settlementType: b.settlement_type ?? undefined,
+      incomeLevel: b.income_level ?? undefined,
+      parentsMaritalStatus: b.parents_marital_status ?? undefined,
+      parentsLivingStatus: b.parents_living_status ?? undefined,
+    }))
+    .sort((a, b) => a.participantRef.localeCompare(b.participantRef));
 
   return {
     generatedAt: new Date().toISOString(),
@@ -1414,6 +1468,7 @@ export async function getPilotAnalytics(): Promise<PilotAnalyticsData> {
     },
     triageDistribution,
     checkIns: anonymizedCheckIns,
+    participants,
     pilotFeedback,
   };
 }
