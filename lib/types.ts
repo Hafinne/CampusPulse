@@ -95,10 +95,51 @@ export interface QueueCapacityMetrics {
   capacityStatus: 'Optimal' | 'Moderate Load' | 'High Demand';
 }
 
+/**
+ * One-time, optional anonymous baseline questions requested by the psychology
+ * team. Every field accepts 'prefer-not-to-say'. Age is collected as a range
+ * (never an exact number) to reduce re-identification risk in a small cohort.
+ */
+export type AgeRange = '17-18' | '19-20' | '21-22' | '23-plus' | 'prefer-not-to-say';
+export type SettlementType = 'village' | 'town' | 'city-center' | 'prefer-not-to-say';
+export type IncomeLevel = 'low' | 'medium' | 'high' | 'prefer-not-to-say';
+export type ParentsMaritalStatus =
+  | 'married'
+  | 'divorced-separated'
+  | 'other'
+  | 'prefer-not-to-say';
+export type ParentsLivingStatus =
+  | 'both-alive'
+  | 'only-mother-alive'
+  | 'only-father-alive'
+  | 'neither-alive'
+  | 'prefer-not-to-say';
+
 export interface BaselineDemographics {
-  academicYear?: 'prep' | 'year-1' | 'year-2' | 'year-3' | 'year-4' | 'grad' | 'prefer-not-to-say';
-  livingArrangement?: 'dorm' | 'family' | 'shared' | 'alone' | 'prefer-not-to-say';
-  economicComfort?: 'tight' | 'moderate' | 'comfortable' | 'prefer-not-to-say';
+  ageRange?: AgeRange;
+  settlementType?: SettlementType;
+  incomeLevel?: IncomeLevel;
+  parentsMaritalStatus?: ParentsMaritalStatus;
+  parentsLivingStatus?: ParentsLivingStatus;
+}
+
+export const BASELINE_OPTIONS = {
+  ageRange: ['17-18', '19-20', '21-22', '23-plus', 'prefer-not-to-say'],
+  settlementType: ['village', 'town', 'city-center', 'prefer-not-to-say'],
+  incomeLevel: ['low', 'medium', 'high', 'prefer-not-to-say'],
+  parentsMaritalStatus: ['married', 'divorced-separated', 'other', 'prefer-not-to-say'],
+  parentsLivingStatus: [
+    'both-alive',
+    'only-mother-alive',
+    'only-father-alive',
+    'neither-alive',
+    'prefer-not-to-say',
+  ],
+} as const satisfies { [K in keyof Required<BaselineDemographics>]: readonly string[] };
+
+/** Anonymized research row: one per participant who answered the baseline. */
+export interface AnonymizedExportParticipant extends BaselineDemographics {
+  participantRef: string;
 }
 
 export interface StudentSessionInfo {
@@ -138,6 +179,7 @@ export interface PilotFeedbackEntry {
 
 export interface AnonymizedExportCheckIn {
   recordRef: string;
+  participantRef: string;
   checkInDate: string;
   timestamp: string;
   moodScore: MoodLevel;
@@ -183,6 +225,7 @@ export interface PilotAnalyticsData {
   };
   triageDistribution: Record<TriageBand, number>;
   checkIns: AnonymizedExportCheckIn[];
+  participants: AnonymizedExportParticipant[];
   pilotFeedback: PilotFeedbackEntry[];
 }
 

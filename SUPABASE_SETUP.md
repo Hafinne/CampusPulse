@@ -18,7 +18,12 @@ Gerçek **Supabase PostgreSQL + RLS** bulut altyapısına geçmek için aşağı
    * `peer_signals` (SDG 16 anonim akran destek sinyalleri)
    * `crisis_alerts` (Tier 2 acil kriz uyarı kayıtları)
    * `telemetry_events` (pilot katılım ve etkileşim telemetrisi)
+   * `student_baselines` (ilk girişteki isteğe bağlı anonim demografik sorular)
    * `counselors` (lisanslı danışman RBAC tablosu)
+
+### 2b. Migration'lar (şema zaten kuruluysa)
+`schema.sql` dosyasını daha önce çalıştırdıysanız, sonradan eklenen tabloları [`supabase/migrations/`](./supabase/migrations/) klasöründeki dosyalarla ekleyin. Her dosyayı SQL Editor'e yapıştırıp **Run** demeniz yeterli; dosyalar tekrar çalıştırılsa da güvenlidir.
+* [`2026-12-13_student_baselines.sql`](./supabase/migrations/2026-12-13_student_baselines.sql): İlk girişteki isteğe bağlı sorular (yaş aralığı, yaşadığı yer, gelir, anne-baba durumu) için `student_baselines` tablosu. Danışmanların bu tabloya erişimi yoktur; veriler yalnızca anonim araştırma export'unda `P-001` gibi katılımcı numaralarıyla görünür.
 
 ## 3. `.env.local` Dosyasını Oluşturun
 `.env.example` dosyasını `.env.local` olarak kopyalayıp değerleri doldurun:

@@ -129,6 +129,7 @@ function buildAnonymizedCsv(data: PilotAnalyticsData): string {
     [
       'RECORD_TYPE',
       'RECORD_REF',
+      'PARTICIPANT_REF',
       'DATE',
       'TIMESTAMP',
       'MOOD_SCORE',
@@ -147,6 +148,7 @@ function buildAnonymizedCsv(data: PilotAnalyticsData): string {
       [
         'CHECK_IN',
         row.recordRef,
+        row.participantRef,
         row.checkInDate,
         row.timestamp,
         row.moodScore,
@@ -165,7 +167,37 @@ function buildAnonymizedCsv(data: PilotAnalyticsData): string {
 
   lines.push('');
 
-  // Section 3: Anonymized Pilot Usability Feedback
+  // Section 3: Optional Baseline Answers (one row per participant who answered)
+  lines.push(
+    [
+      'RECORD_TYPE',
+      'PARTICIPANT_REF',
+      'AGE_RANGE',
+      'SETTLEMENT_TYPE',
+      'INCOME_LEVEL',
+      'PARENTS_MARITAL_STATUS',
+      'PARENTS_LIVING_STATUS',
+    ].join(',')
+  );
+  for (const p of data.participants) {
+    lines.push(
+      [
+        'BASELINE',
+        p.participantRef,
+        p.ageRange,
+        p.settlementType,
+        p.incomeLevel,
+        p.parentsMaritalStatus,
+        p.parentsLivingStatus,
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+  }
+
+  lines.push('');
+
+  // Section 4: Anonymized Pilot Usability Feedback
   lines.push(['RECORD_TYPE', 'FEEDBACK_REF', 'RATING_1_TO_5', 'SOURCE', 'CREATED_AT', 'COMMENT'].join(','));
   for (const fb of data.pilotFeedback) {
     lines.push(
@@ -212,13 +244,14 @@ export async function GET(request: Request) {
     if (format === 'json') {
       const exportPayload = {
         privacyNotice:
-          'Strictly anonymized GLB300 pilot export. Student UUIDs, salted tokens, pseudonyms, and free-text check-in reflections are stripped.',
+          'Strictly anonymized GLB300 pilot export. Student UUIDs, salted tokens, pseudonyms, and free-text check-in reflections are stripped. participantRef (P-001...) is an export-only label linking check-ins to optional baseline answers.',
         exportedAt: analytics.generatedAt,
         cohort: analytics.cohort,
         storageMode: analytics.storageMode,
         kpis: analytics.kpis,
         triageDistribution: analytics.triageDistribution,
         checkIns: analytics.checkIns,
+        participants: analytics.participants,
         pilotFeedback: analytics.pilotFeedback,
       };
 

@@ -143,6 +143,32 @@ create index if not exists idx_telemetry_events_type_created
   on public.telemetry_events (event_type, created_at desc);
 
 -- -----------------------------------------------------------------------------
+-- 6b. Optional Anonymous Baseline (Psychology Team, One-Time Onboarding)
+--     Age as a range; every field allows 'prefer-not-to-say'. No counselor
+--     access (no RLS policy) — server-only, used in the anonymized export.
+-- -----------------------------------------------------------------------------
+create table if not exists public.student_baselines (
+  student_id uuid primary key references public.anonymous_students(id) on delete cascade,
+  age_range text
+    check (age_range is null or age_range in ('17-18', '19-20', '21-22', '23-plus', 'prefer-not-to-say')),
+  settlement_type text
+    check (settlement_type is null or settlement_type in ('village', 'town', 'city-center', 'prefer-not-to-say')),
+  income_level text
+    check (income_level is null or income_level in ('low', 'medium', 'high', 'prefer-not-to-say')),
+  parents_marital_status text
+    check (parents_marital_status is null or parents_marital_status in ('married', 'divorced-separated', 'other', 'prefer-not-to-say')),
+  parents_living_status text
+    check (parents_living_status is null or parents_living_status in ('both-alive', 'only-mother-alive', 'only-father-alive', 'neither-alive', 'prefer-not-to-say')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+drop trigger if exists trg_student_baselines_updated_at on public.student_baselines;
+create trigger trg_student_baselines_updated_at
+  before update on public.student_baselines
+  for each row execute function public.set_updated_at();
+
+-- -----------------------------------------------------------------------------
 -- 7. Licensed Counselors Registry (RBAC for Supabase Auth)
 -- -----------------------------------------------------------------------------
 create table if not exists public.counselors (
@@ -161,6 +187,7 @@ alter table public.counselor_requests enable row level security;
 alter table public.peer_signals enable row level security;
 alter table public.crisis_alerts enable row level security;
 alter table public.telemetry_events enable row level security;
+alter table public.student_baselines enable row level security;
 alter table public.counselors enable row level security;
 
 -- Helper function: verifies if current Supabase Auth user is a registered counselor
