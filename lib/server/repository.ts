@@ -1,5 +1,6 @@
 import {
   AnonymizedExportCheckIn,
+  BaselineDemographics,
   CampusAggregateMetrics,
   CampusFeeling,
   CheckInEntry,
@@ -226,6 +227,53 @@ export async function findAnonymousStudent(id: string): Promise<StoredStudentRow
 
   const db = readLocalDb();
   return db.anonymous_students.find((s) => s.id === id) || null;
+}
+
+export async function saveStudentConsentAndBaseline(input: {
+  studentId: string;
+  baseline?: BaselineDemographics;
+}): Promise<string> {
+  const now = new Date().toISOString();
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const { error } = await supabase
+      .from('anonymous_students')
+      .update({ consent_accepted_at: now, last_active_at: now })
+      .eq('id', input.studentId);
+
+    if (error) {
+      throw new Error(`Supabase saveStudentConsentAndBaseline failed: ${error.message}`);
+    }
+
+    if (input.baseline && Object.keys(input.baseline).length > 0) {
+      await supabase.from('telemetry_events').insert({
+        student_id: input.studentId,
+        event_type: 'baseline_demographics',
+        metadata: input.baseline as Record<string, unknown>,
+      });
+    }
+
+    return now;
+  }
+
+  const db = readLocalDb();
+  const student = db.anonymous_students.find((s) => s.id === input.studentId);
+  if (student) {
+    student.consent_accepted_at = now;
+    student.last_active_at = now;
+  }
+  if (input.baseline && Object.keys(input.baseline).length > 0) {
+    db.telemetry_events.unshift({
+      id: newUuid(),
+      student_id: input.studentId,
+      event_type: 'baseline_demographics',
+      metadata: input.baseline as Record<string, unknown>,
+      created_at: now,
+    });
+  }
+  writeLocalDb(db);
+  return now;
 }
 
 // -----------------------------------------------------------------------------

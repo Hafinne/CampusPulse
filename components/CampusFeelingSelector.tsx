@@ -15,41 +15,33 @@ export default function CampusFeelingSelector({ value, onSelect }: CampusFeeling
     label: string;
     subtitle: string;
     icon: React.ReactNode;
-    color: string;
-    selectedBorder: string;
-    selectedBg: string;
+    selectedClasses: string;
   }[] = [
     {
       key: 'yes',
-      label: 'Yes, absolutely',
-      subtitle: 'Felt welcomed, secure, and respected around campus.',
+      label: 'Yes, safe & respected',
+      subtitle: 'Comfortable around campus',
       icon: <ShieldCheck className="w-5 h-5 text-emerald-600" />,
-      color: 'hover:border-emerald-300',
-      selectedBorder: 'border-emerald-400 ring-2 ring-emerald-300',
-      selectedBg: 'bg-emerald-50/70',
+      selectedClasses: 'bg-emerald-50 border-emerald-400 ring-2 ring-emerald-200',
     },
     {
       key: 'partially',
       label: 'Partially / Mixed',
-      subtitle: 'Mostly okay, but experienced awkward or uncomfortable moments.',
+      subtitle: 'Some awkward or tense moments',
       icon: <HelpCircle className="w-5 h-5 text-amber-500" />,
-      color: 'hover:border-amber-300',
-      selectedBorder: 'border-amber-400 ring-2 ring-amber-300',
-      selectedBg: 'bg-amber-50/70',
+      selectedClasses: 'bg-amber-50 border-amber-400 ring-2 ring-amber-200',
     },
     {
       key: 'no',
       label: 'No, not really',
-      subtitle: 'Felt unsafe, excluded, stressed, or uncomfortable.',
+      subtitle: 'Felt unsafe, excluded, or stressed',
       icon: <ShieldX className="w-5 h-5 text-rose-500" />,
-      color: 'hover:border-rose-300',
-      selectedBorder: 'border-rose-400 ring-2 ring-rose-300',
-      selectedBg: 'bg-rose-50/70',
+      selectedClasses: 'bg-rose-50 border-rose-400 ring-2 ring-rose-200',
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+    <div className="grid grid-cols-1 gap-2.5">
       {options.map((opt) => {
         const isSelected = value === opt.key;
         return (
@@ -57,28 +49,22 @@ export default function CampusFeelingSelector({ value, onSelect }: CampusFeeling
             key={opt.key}
             type="button"
             onClick={() => onSelect(opt.key)}
-            className={`flex flex-col text-left p-4 rounded-2xl border-2 transition-all duration-200 cursor-pointer ${
+            className={`flex items-center gap-3.5 text-left p-4 rounded-2xl border-2 transition-all cursor-pointer min-h-[64px] active:scale-[0.99] ${
               isSelected
-                ? `${opt.selectedBg} ${opt.selectedBorder} shadow-md -translate-y-0.5`
-                : `bg-white border-slate-200 ${opt.color} hover:shadow-sm`
+                ? `${opt.selectedClasses} shadow-sm`
+                : 'bg-white border-slate-200 hover:border-violet-300'
             }`}
           >
-            <div className="flex items-center justify-between mb-2">
-              <div className="p-2 rounded-xl bg-white shadow-xs border border-slate-100">
-                {opt.icon}
-              </div>
-              {isSelected && (
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white animate-pop-in">
-                  Selected
-                </span>
-              )}
+            <div className="p-2.5 rounded-xl bg-white shadow-xs border border-slate-100 shrink-0">
+              {opt.icon}
             </div>
-            <span className="font-bold text-slate-800 text-base mb-1">{opt.label}</span>
-            <span className="text-xs text-slate-500 leading-relaxed">{opt.subtitle}</span>
+            <div className="min-w-0">
+              <span className="font-bold text-slate-900 text-sm block">{opt.label}</span>
+              <span className="text-xs text-slate-500">{opt.subtitle}</span>
+            </div>
           </button>
         );
       })}
     </div>
   );
 }
-

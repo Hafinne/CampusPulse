@@ -37,6 +37,7 @@ export async function POST(request: Request) {
       topic?: string;
       preference?: string;
       studentNote?: string;
+      optionalContact?: string;
       moodLevel?: number;
       triggerSource?: TriggerSource;
     };
@@ -54,13 +55,20 @@ export async function POST(request: Request) {
         ? (moodNum as MoodLevel)
         : 2;
 
+    const cleanContact =
+      typeof body.optionalContact === 'string' ? body.optionalContact.trim().slice(0, 80) : '';
+    const baseNote = typeof body.studentNote === 'string' ? body.studentNote.trim() : '';
+    const combinedNote = cleanContact
+      ? `${baseNote ? `${baseNote} ` : ''}[Optional Contact: ${cleanContact}]`.slice(0, 300)
+      : baseNote;
+
     const created = await createStudentCounselorRequest({
       studentId: session.studentId,
       pseudonym: session.pseudonym,
       topic: body.topic,
       preference: body.preference,
       moodLevel,
-      studentNote: typeof body.studentNote === 'string' ? body.studentNote : '',
+      studentNote: combinedNote,
       triggerSource: body.triggerSource || 'tier1_soft_nudge',
     });
 

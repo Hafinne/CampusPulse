@@ -916,21 +916,16 @@ export default function CounselorDemoPage() {
             </div>
           )}
 
-          {/* Header Banner */}
-          <div className="bg-violet-50 border-2 border-violet-200 rounded-3xl p-5 sm:p-6 text-slate-900 space-y-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <ShieldAlert className="w-5 h-5 text-violet-700 shrink-0" />
-              <span className="text-xs font-black uppercase tracking-wider bg-violet-200 text-violet-950 px-2 py-0.5 rounded-md">
-                Weighted Triage &amp; Queue Desk • Psychology + IE Operations Model
-              </span>
+          {/* Compact Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+                Counselor Triage Desk
+              </h1>
+              <p className="text-xs text-slate-500">
+                Priority-sorted voluntary referrals, Tier 2 alerts &amp; SDG 16 Peer Signals.
+              </p>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black">
-              University Counselor Triage &amp; Referral Desk
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-              Requests are prioritized automatically using weighted mood severity, trigger tier, and
-              waiting-time aging. All student data remains strictly pseudonymous under salted UUIDs.
-            </p>
           </div>
 
           {/* LIVE Campus Climate + IE Queue Capacity Metrics */}
@@ -1335,29 +1330,12 @@ export default function CounselorDemoPage() {
         </>
       )}
 
-      {/* Security & Privacy Architecture */}
-      <div className="bg-slate-900 text-slate-300 rounded-3xl p-6 text-xs space-y-3">
-        <div className="flex items-center gap-2 text-white font-bold">
-          <Lock className="w-4 h-4 text-violet-400" />
-          <span>Active Security, Triage &amp; Privacy Architecture</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-slate-400">
-          <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60">
-            <strong className="text-slate-200 block mb-1">Weighted Scoring (60 / 25 / 15)</strong>
-            Non-diagnostic triage index blends Mood (60%), Campus Climate (25%), and Peer Isolation
-            (15%), paired with waiting-time queue aging.
-          </div>
-          <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60">
-            <strong className="text-slate-200 block mb-1">Salted UUIDs &amp; Row Level Security</strong>
-            Direct public database reads are denied by RLS; counselor access requires authenticated
-            HTTP-only signed sessions.
-          </div>
-          <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60">
-            <strong className="text-slate-200 block mb-1">Peaceful SDG 16 Early Outreach</strong>
-            Peer Signals contain zero names or disciplinary identifiers; designed to trigger
-            supportive campus care under KVKK / GDPR principles.
-          </div>
-        </div>
+      {/* Compact Security Footnote */}
+      <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400 pt-2">
+        <Lock className="w-3.5 h-3.5 text-violet-500" />
+        <span>
+          Salted UUIDs • Supabase RLS • Weighted 60/25/15 Triage • Non-Diagnostic (KVKK / GDPR)
+        </span>
       </div>
     </div>
   );
