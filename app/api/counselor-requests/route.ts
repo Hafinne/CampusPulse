@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { MoodLevel, TriggerSource } from '../../../lib/types';
+import { parseContactConsent } from '../../../lib/contact';
 import { STUDENT_COOKIE_NAME } from '../../../lib/server/crypto';
 import {
   getCookieOptions,
@@ -37,7 +38,9 @@ export async function POST(request: Request) {
       topic?: string;
       preference?: string;
       studentNote?: string;
-      optionalContact?: string;
+      contactConsent?: boolean;
+      contactName?: string;
+      contactDetail?: string;
       moodLevel?: number;
       triggerSource?: TriggerSource;
     };
@@ -55,12 +58,11 @@ export async function POST(request: Request) {
         ? (moodNum as MoodLevel)
         : 2;
 
-    const cleanContact =
-      typeof body.optionalContact === 'string' ? body.optionalContact.trim().slice(0, 80) : '';
-    const baseNote = typeof body.studentNote === 'string' ? body.studentNote.trim() : '';
-    const combinedNote = cleanContact
-      ? `${baseNote ? `${baseNote} ` : ''}[Optional Contact: ${cleanContact}]`.slice(0, 300)
-      : baseNote;
+    const parsedContact = parseContactConsent(body);
+    if (parsedContact.error !== undefined) {
+      return NextResponse.json({ error: parsedContact.error }, { status: 400 });
+    }
+    const studentNote = typeof body.studentNote === 'string' ? body.studentNote.trim() : '';
 
     const created = await createStudentCounselorRequest({
       studentId: session.studentId,
@@ -68,8 +70,9 @@ export async function POST(request: Request) {
       topic: body.topic,
       preference: body.preference,
       moodLevel,
-      studentNote: combinedNote,
+      studentNote,
       triggerSource: body.triggerSource || 'tier1_soft_nudge',
+      contact: parsedContact.contact,
     });
 
     const res = NextResponse.json({ request: created, session }, { status: 201 });

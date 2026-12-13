@@ -15,6 +15,10 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { dispatchCrisisAlert } from '../lib/apiClient';
+import ContactConsentFields, {
+  EMPTY_CONTACT_CONSENT,
+  type ContactConsentValue,
+} from './ContactConsentFields';
 
 interface CrisisHotlineModalProps {
   isOpen: boolean;
@@ -28,7 +32,9 @@ export default function CrisisHotlineModal({
   isDemoTrigger = false,
 }: CrisisHotlineModalProps) {
   const [alsoCallback, setAlsoCallback] = useState(true);
-  const [optionalContact, setOptionalContact] = useState('');
+  const [contactConsent, setContactConsent] =
+    useState<ContactConsentValue>(EMPTY_CONTACT_CONSENT);
+  const [contactWarning, setContactWarning] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [dispatchedPseudonym, setDispatchedPseudonym] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -42,8 +48,15 @@ export default function CrisisHotlineModal({
       const res = await dispatchCrisisAlert({
         source: isDemoTrigger ? 'tier2_demo_preview' : 'crisis_modal_escalation',
         alsoRequestCallback: alsoCallback,
-        optionalContact: optionalContact.trim() || undefined,
+        ...(contactConsent.consent
+          ? {
+              contactConsent: true,
+              contactName: contactConsent.name,
+              contactDetail: contactConsent.detail,
+            }
+          : {}),
       });
+      setContactWarning(res.contactError);
       setDispatchedPseudonym(res.session.pseudonym);
     } catch (err) {
       setErrorMsg(
@@ -170,8 +183,8 @@ export default function CrisisHotlineModal({
                     Alert On-Duty Campus Counselor (Pseudonymous Tier 2 Protocol)
                   </strong>
                   <span>
-                    Securely notify on-duty AGU PDRM counselors under your salted anonymous ID
-                    (zero real name or student number transmitted).
+                    Securely notify on-duty AGU PDRM counselors under your anonymous ID. Your
+                    name is only shared if you choose to below.
                   </span>
                 </div>
               </div>
@@ -182,17 +195,20 @@ export default function CrisisHotlineModal({
                   <div>
                     <strong>Alert dispatched under {dispatchedPseudonym}.</strong> On-duty campus
                     counselors now see a priority Tier 2 alert on their Triage Desk.
+                    {contactWarning && (
+                      <span className="block mt-1 text-amber-800">
+                        Your contact details could not be attached ({contactWarning}) Please call
+                        112 or Alo 183 if you need help right now.
+                      </span>
+                    )}
                   </div>
                 </div>
               ) : (
                 <div className="space-y-2 pt-1">
-                  <input
-                    type="text"
-                    maxLength={80}
-                    value={optionalContact}
-                    onChange={(e) => setOptionalContact(e.target.value)}
-                    placeholder="Optional: AGU email or phone so counselor can reach you directly"
-                    className="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:border-violet-500 outline-none"
+                  <ContactConsentFields
+                    value={contactConsent}
+                    onChange={setContactConsent}
+                    disabled={sending}
                   />
 
                   <label className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer select-none">
@@ -237,8 +253,8 @@ export default function CrisisHotlineModal({
             <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
             <span>
               <strong>Client-side keyword check:</strong> Crisis detection runs locally in your
-              browser. If you alert counselors, only your salted pseudonym is shared — never your
-              real name or student ID.
+              browser. If you alert counselors, only your anonymous ID is shared, plus contact
+              details only if you tick the box above.
             </span>
           </div>
 

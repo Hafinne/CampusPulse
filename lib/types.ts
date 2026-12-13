@@ -60,6 +60,10 @@ export interface CounselorRequest {
   priorityScore: number;
   priorityTier: PriorityTier;
   isLiveUserRequest?: boolean;
+  /** Student explicitly allowed the counselor to contact them. */
+  contactConsent?: boolean;
+  contactName?: string;
+  contactDetail?: string;
 }
 
 export interface CrisisAlert {

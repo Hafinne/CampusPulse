@@ -39,6 +39,11 @@ import {
   StudentSessionInfo,
   Tier1Evaluation,
 } from '../../lib/types';
+import { parseContactConsent } from '../../lib/contact';
+import ContactConsentFields, {
+  EMPTY_CONTACT_CONSENT,
+  type ContactConsentValue,
+} from '../../components/ContactConsentFields';
 
 export default function DashboardPage() {
   const [entries, setEntries] = useState<CheckInEntry[]>([]);
@@ -54,7 +59,9 @@ export default function DashboardPage() {
   const [topic, setTopic] = useState<string>('Academic Stress & Burnout');
   const [preference, setPreference] = useState<string>('Confidential 1-on-1 (Online)');
   const [studentNote, setStudentNote] = useState<string>('');
-  const [optionalContact, setOptionalContact] = useState<string>('');
+  const [contactConsent, setContactConsent] =
+    useState<ContactConsentValue>(EMPTY_CONTACT_CONSENT);
+  const [contactError, setContactError] = useState<string | null>(null);
   const [justSubmittedId, setJustSubmittedId] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async () => {
@@ -163,6 +170,17 @@ export default function DashboardPage() {
 
   const handleSubmitCounselorRequest = async (e: React.FormEvent) => {
     e.preventDefault();
+    const contactInput = {
+      contactConsent: contactConsent.consent,
+      contactName: contactConsent.name,
+      contactDetail: contactConsent.detail,
+    };
+    const contactCheck = parseContactConsent(contactInput);
+    if (contactCheck.error) {
+      setContactError(contactCheck.error);
+      return;
+    }
+    setContactError(null);
     setBusyAction(true);
     setErrorBanner(null);
     try {
@@ -171,14 +189,14 @@ export default function DashboardPage() {
         topic,
         preference,
         studentNote,
-        optionalContact: optionalContact.trim() || undefined,
+        ...(contactConsent.consent ? contactInput : {}),
         moodLevel: latestMood,
         triggerSource: 'tier1_soft_nudge',
       });
       setSession(updatedSession);
       setMyRequests((prev) => [created, ...prev]);
       setJustSubmittedId(created.id);
-      setOptionalContact('');
+      setContactConsent(EMPTY_CONTACT_CONSENT);
       setShowBookingForm(false);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Failed to submit request.');
@@ -474,25 +492,29 @@ export default function DashboardPage() {
                 />
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Direct Contact — Email or Phone (Optional)
-                </label>
-                <input
-                  type="text"
-                  maxLength={80}
-                  value={optionalContact}
-                  onChange={(e) => setOptionalContact(e.target.value)}
-                  placeholder="Leave blank to stay 100% anonymous (track slot here)"
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 focus:border-violet-500 focus:bg-white outline-none"
-                />
-              </div>
+              <ContactConsentFields
+                value={contactConsent}
+                onChange={(next) => {
+                  setContactConsent(next);
+                  setContactError(null);
+                }}
+                disabled={busyAction}
+              />
+              {contactError && (
+                <p role="alert" className="text-[11px] font-semibold text-rose-700">
+                  {contactError}
+                </p>
+              )}
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                 <span className="text-[11px] text-slate-500 flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <span>
-                    Sent pseudonymously as <strong>{pseudonym}</strong>
+                    {contactConsent.consent ? (
+                      <>Sent as <strong>{pseudonym}</strong> + your contact details</>
+                    ) : (
+                      <>Sent pseudonymously as <strong>{pseudonym}</strong></>
+                    )}
                   </span>
                 </span>
 
