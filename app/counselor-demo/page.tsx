@@ -29,7 +29,9 @@ import {
   FileJson,
   Star,
   MousePointerClick,
+  PhoneCall,
 } from 'lucide-react';
+import { contactHref } from '../../lib/contact';
 import {
   fetchCounselorAuth,
   fetchCounselorDesk,
@@ -246,6 +248,14 @@ export default function CounselorDemoPage() {
 
   const handleMarkCompleted = async () => {
     if (!selectedRequest) return;
+    if (
+      selectedRequest.contactDetail &&
+      !window.confirm(
+        "Completing this case permanently deletes the student's contact details. Continue?"
+      )
+    ) {
+      return;
+    }
     setUpdating(true);
     try {
       const { request: updatedItem } = await patchCounselorRequest(selectedRequest.id, {
@@ -1098,6 +1108,12 @@ export default function CounselorDemoPage() {
                             >
                               {req.priorityTier} • P:{req.priorityScore}
                             </span>
+                            {req.contactConsent && req.contactDetail && (
+                              <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full border bg-emerald-50 text-emerald-800 border-emerald-200">
+                                <PhoneCall className="w-2.5 h-2.5" />
+                                Contact shared
+                              </span>
+                            )}
                           </div>
                           <span
                             className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${req.status === 'Pending Review'
@@ -1169,6 +1185,38 @@ export default function CounselorDemoPage() {
                   </div>
 
                   <div className="space-y-3 text-xs">
+                    {selectedRequest.contactConsent && selectedRequest.contactDetail ? (
+                      <div className="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-950 space-y-1.5">
+                        <span className="flex items-center gap-1.5 font-black uppercase text-[10px] tracking-wide text-emerald-800">
+                          <PhoneCall className="w-3.5 h-3.5" />
+                          Student agreed to be contacted
+                        </span>
+                        <p className="text-sm font-black">{selectedRequest.contactName}</p>
+                        <a
+                          href={contactHref(selectedRequest.contactDetail)}
+                          className="inline-block font-mono font-bold text-emerald-800 underline underline-offset-2 break-all"
+                        >
+                          {selectedRequest.contactDetail}
+                        </a>
+                        <p className="text-[11px] text-emerald-800/80">
+                          Deleted automatically when this case is marked Completed.
+                        </p>
+                      </div>
+                    ) : selectedRequest.contactConsent ? (
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 flex items-center gap-2">
+                        <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>Contact details were shared and have been deleted after completion.</span>
+                      </div>
+                    ) : (
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 flex items-center gap-2">
+                        <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>
+                          Anonymous request: the student did not share contact details. Reply by
+                          assigning a time slot; they will see it on their dashboard.
+                        </span>
+                      </div>
+                    )}
+
                     <div>
                       <span className="font-bold text-slate-700 block mb-1">
                         Student Consultation Preference:

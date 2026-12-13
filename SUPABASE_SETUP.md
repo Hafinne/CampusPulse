@@ -24,6 +24,7 @@ Gerçek **Supabase PostgreSQL + RLS** bulut altyapısına geçmek için aşağı
 ### 2b. Migration'lar (şema zaten kuruluysa)
 `schema.sql` dosyasını daha önce çalıştırdıysanız, sonradan eklenen tabloları [`supabase/migrations/`](./supabase/migrations/) klasöründeki dosyalarla ekleyin. Her dosyayı SQL Editor'e yapıştırıp **Run** demeniz yeterli; dosyalar tekrar çalıştırılsa da güvenlidir.
 * [`2026-12-13_student_baselines.sql`](./supabase/migrations/2026-12-13_student_baselines.sql): İlk girişteki isteğe bağlı sorular (yaş aralığı, yaşadığı yer, gelir, anne-baba durumu) için `student_baselines` tablosu. Danışmanların bu tabloya erişimi yoktur; veriler yalnızca anonim araştırma export'unda `P-001` gibi katılımcı numaralarıyla görünür.
+* [`2026-12-13_counselor_contact_consent.sql`](./supabase/migrations/2026-12-13_counselor_contact_consent.sql): Öğrencinin isteğe bağlı "danışman bana ulaşabilir" onayı için `counselor_requests` tablosuna `contact_consent`, `contact_name`, `contact_detail` kolonları. İletişim bilgileri talep **Completed** yapılınca otomatik silinir; analitik ve export'ta asla yer almaz.
 
 ## 3. `.env.local` Dosyasını Oluşturun
 `.env.example` dosyasını `.env.local` olarak kopyalayıp değerleri doldurun:

@@ -9,6 +9,7 @@ import {
   createCrisisAlert,
   createStudentCounselorRequest,
 } from '../../../lib/server/repository';
+import { parseContactConsent } from '../../../lib/contact';
 
 /**
  * POST /api/crisis-alerts
@@ -23,8 +24,15 @@ export async function POST(request: Request) {
       source?: string;
       alsoRequestCallback?: boolean;
       preference?: string;
-      optionalContact?: string;
+      contactConsent?: boolean;
+      contactName?: string;
+      contactDetail?: string;
     };
+
+    // A crisis alert must never be blocked by a form mistake: invalid contact
+    // details are dropped (and reported back) while the alert still goes out.
+    const parsedContact = parseContactConsent(body);
+    const contact = parsedContact.contact ?? null;
 
     const { alert, deduplicated } = await createCrisisAlert({
       studentId: session.studentId,
@@ -33,11 +41,8 @@ export async function POST(request: Request) {
       source: body.source || 'crisis_modal_escalation',
     });
 
-    const cleanContact =
-      typeof body.optionalContact === 'string' ? body.optionalContact.trim().slice(0, 80) : '';
-
     let callbackRequest = null;
-    if (body.alsoRequestCallback || cleanContact) {
+    if (body.alsoRequestCallback || contact) {
       const baseNote =
         'Student requested immediate anonymous counselor follow-up from the Tier 2 24/7 support protocol.';
       callbackRequest = await createStudentCounselorRequest({
@@ -46,15 +51,14 @@ export async function POST(request: Request) {
         topic: 'Urgent Tier 2 Acute Support Request',
         preference: body.preference || 'Immediate On-Duty Counselor Outreach (Online / AGU PDRM)',
         moodLevel: 1,
-        studentNote: cleanContact
-          ? `${baseNote} [Optional Contact: ${cleanContact}]`.slice(0, 300)
-          : baseNote,
+        studentNote: baseNote,
         triggerSource: 'tier2_crisis',
+        contact,
       });
     }
 
     const res = NextResponse.json(
-      { alert, deduplicated, callbackRequest, session },
+      { alert, deduplicated, callbackRequest, session, contactError: parsedContact.error ?? null },
       { status: 201 }
     );
     if (cookieToken) {

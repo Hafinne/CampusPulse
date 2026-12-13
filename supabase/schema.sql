@@ -69,6 +69,10 @@ create table if not exists public.counselor_requests (
   trigger_source text not null default 'tier1_soft_nudge'
     check (trigger_source in ('tier1_soft_nudge', 'voluntary', 'tier2_crisis')),
   priority_score numeric(5,2) not null default 0,
+  -- Voluntary contact consent: cleared automatically when status = Completed
+  contact_consent boolean not null default false,
+  contact_name text check (contact_name is null or char_length(contact_name) <= 80),
+  contact_detail text check (contact_detail is null or char_length(contact_detail) <= 120),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

@@ -19,6 +19,7 @@ import {
   Tier1Evaluation,
   TriggerSource,
 } from './types';
+import type { ContactConsentInput } from './contact';
 
 const RECOVERY_CODE_STORAGE_KEY = 'campuspulse_recovery_code_v1';
 
@@ -234,12 +235,12 @@ export async function dispatchCrisisAlert(input?: {
   source?: string;
   alsoRequestCallback?: boolean;
   preference?: string;
-  optionalContact?: string;
-}): Promise<{
+} & ContactConsentInput): Promise<{
   alert: CrisisAlert;
   deduplicated: boolean;
   callbackRequest: CounselorRequest | null;
   session: StudentSessionInfo;
+  contactError: string | null;
 }> {
   const res = await fetch('/api/crisis-alerts', {
     method: 'POST',
@@ -252,6 +253,7 @@ export async function dispatchCrisisAlert(input?: {
     deduplicated: boolean;
     callbackRequest: CounselorRequest | null;
     session: StudentSessionInfo;
+    contactError: string | null;
   }>(res);
   captureRecoveryCode(data.session);
   return data;
@@ -281,10 +283,9 @@ export async function submitCounselorRequest(input: {
   topic: string;
   preference: string;
   studentNote: string;
-  optionalContact?: string;
   moodLevel: MoodLevel;
   triggerSource?: TriggerSource;
-}): Promise<{ request: CounselorRequest; session: StudentSessionInfo }> {
+} & ContactConsentInput): Promise<{ request: CounselorRequest; session: StudentSessionInfo }> {
   const res = await fetch('/api/counselor-requests', {
     method: 'POST',
     credentials: 'include',

@@ -25,6 +25,7 @@ import {
   evaluateTier1Status,
 } from '../triage';
 import { getSupabaseAdmin, isSupabaseConfigured } from './supabase';
+import type { SharedContact } from '../contact';
 import {
   newUuid,
   readLocalDb,
@@ -134,6 +135,9 @@ function mapCounselorRequestRow(row: StoredCounselorRequestRow): CounselorReques
     priorityScore: dynamicPriority.score,
     priorityTier: dynamicPriority.tier,
     isLiveUserRequest: true,
+    contactConsent: Boolean(row.contact_consent),
+    contactName: row.contact_name ?? undefined,
+    contactDetail: row.contact_detail ?? undefined,
   };
 }
 
@@ -633,6 +637,7 @@ export async function createStudentCounselorRequest(input: {
   moodLevel: MoodLevel;
   studentNote: string;
   triggerSource?: TriggerSource;
+  contact?: SharedContact | null;
 }): Promise<CounselorRequest> {
   const now = new Date().toISOString();
   const note =
@@ -660,6 +665,9 @@ export async function createStudentCounselorRequest(input: {
         status: 'Pending Review',
         trigger_source: triggerSource,
         priority_score: priority.score,
+        contact_consent: Boolean(input.contact),
+        contact_name: input.contact?.name ?? null,
+        contact_detail: input.contact?.detail ?? null,
       })
       .select()
       .single();
@@ -692,6 +700,9 @@ export async function createStudentCounselorRequest(input: {
     scheduled_slot: null,
     trigger_source: triggerSource,
     priority_score: priority.score,
+    contact_consent: Boolean(input.contact),
+    contact_name: input.contact?.name ?? null,
+    contact_detail: input.contact?.detail ?? null,
     created_at: now,
     updated_at: now,
   };
@@ -756,6 +767,11 @@ export async function updateCounselorRequestById(input: {
   const supabase = getSupabaseAdmin();
   if (supabase) {
     const updatePayload: Record<string, unknown> = { status: input.status };
+    // Data minimization: voluntary contact details are deleted once the case is closed
+    if (input.status === 'Completed') {
+      updatePayload.contact_name = null;
+      updatePayload.contact_detail = null;
+    }
     if (input.scheduledSlot !== undefined) {
       updatePayload.scheduled_slot = input.scheduledSlot.trim() || null;
     }
@@ -775,6 +791,10 @@ export async function updateCounselorRequestById(input: {
   const target = db.counselor_requests.find((r) => r.id === input.id);
   if (!target) return null;
   target.status = input.status;
+  if (input.status === 'Completed') {
+    target.contact_name = null;
+    target.contact_detail = null;
+  }
   if (input.scheduledSlot !== undefined) {
     target.scheduled_slot = input.scheduledSlot.trim() || null;
   }

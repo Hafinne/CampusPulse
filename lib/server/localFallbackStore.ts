@@ -49,6 +49,10 @@ export interface StoredCounselorRequestRow {
   scheduled_slot: string | null;
   trigger_source: TriggerSource;
   priority_score: number;
+  // Optional: rows created before the contact-consent migration lack these
+  contact_consent?: boolean;
+  contact_name?: string | null;
+  contact_detail?: string | null;
   created_at: string;
   updated_at: string;
 }
