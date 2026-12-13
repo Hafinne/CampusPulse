@@ -121,7 +121,20 @@ function createEmptyDb(): LocalDbSchema {
   };
 }
 
+/**
+ * The JSON file store is for local development only. On Vercel the filesystem
+ * is ephemeral, so silently falling back would lose pilot data: fail instead.
+ */
+function assertLocalStoreAllowed(): void {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      '[CampusPulse] Supabase is not configured: local file storage is disabled in production.'
+    );
+  }
+}
+
 export function readLocalDb(): LocalDbSchema {
+  assertLocalStoreAllowed();
   try {
     if (!fs.existsSync(LOCAL_DB_PATH)) {
       const initial = createEmptyDb();
@@ -145,6 +158,7 @@ export function readLocalDb(): LocalDbSchema {
 }
 
 export function writeLocalDb(db: LocalDbSchema): void {
+  assertLocalStoreAllowed();
   try {
     fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(db, null, 2), 'utf8');
   } catch (err) {

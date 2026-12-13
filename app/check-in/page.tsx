@@ -20,6 +20,7 @@ import MoodSelector from '../../components/MoodSelector';
 import CampusFeelingSelector from '../../components/CampusFeelingSelector';
 import PeerSupportSelector from '../../components/PeerSupportSelector';
 import ConfettiCelebration from '../../components/ConfettiCelebration';
+import { TEST_TOOLS_ENABLED } from '../../lib/featureFlags';
 import CrisisHotlineModal from '../../components/CrisisHotlineModal';
 import PilotFeedbackCard from '../../components/PilotFeedbackCard';
 import OnboardingModal from '../../components/OnboardingModal';
@@ -397,17 +398,19 @@ function CheckInForm() {
                   <h2 className="text-xl sm:text-2xl font-black text-slate-900">
                     Anything on your mind?
                   </h2>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsDemoCrisisTrigger(true);
-                      setCrisisModalOpen(true);
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold hover:bg-rose-100 cursor-pointer"
-                  >
-                    <Zap className="w-3 h-3" />
-                    <span>24/7 Modal Preview</span>
-                  </button>
+                  {TEST_TOOLS_ENABLED && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsDemoCrisisTrigger(true);
+                        setCrisisModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold hover:bg-rose-100 cursor-pointer"
+                    >
+                      <Zap className="w-3 h-3" />
+                      <span>24/7 Modal Preview</span>
+                    </button>
+                  )}
                 </div>
 
                 <div>

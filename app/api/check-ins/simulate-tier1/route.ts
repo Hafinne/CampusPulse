@@ -7,8 +7,13 @@ import {
 } from '../../../../lib/server/session';
 import { seedFourLowMoodDays } from '../../../../lib/server/repository';
 import { evaluateTier1Status } from '../../../../lib/triage';
+import { TEST_TOOLS_ENABLED } from '../../../../lib/featureFlags';
 
 export async function POST() {
+  // Seeds fake low-mood days: never allowed against the live pilot database
+  if (!TEST_TOOLS_ENABLED) {
+    return NextResponse.json({ error: 'Not available.' }, { status: 404 });
+  }
   try {
     const { session, cookieToken } = await getOrCreateStudentSession();
     const entries = await seedFourLowMoodDays(session.studentId);

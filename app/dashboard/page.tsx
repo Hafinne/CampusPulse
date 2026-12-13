@@ -40,6 +40,7 @@ import {
   Tier1Evaluation,
 } from '../../lib/types';
 import { parseContactConsent } from '../../lib/contact';
+import { TEST_TOOLS_ENABLED } from '../../lib/featureFlags';
 import ContactConsentFields, {
   EMPTY_CONTACT_CONSENT,
   type ContactConsentValue,
@@ -148,6 +149,13 @@ export default function DashboardPage() {
   };
 
   const handleClear = async () => {
+    if (
+      !window.confirm(
+        'Permanently delete all of your check-in history? This cannot be undone.'
+      )
+    ) {
+      return;
+    }
     setBusyAction(true);
     setErrorBanner(null);
     try {
@@ -267,16 +275,18 @@ export default function DashboardPage() {
             <span>{todayEntry ? 'Check In Again' : 'Check In Today'}</span>
           </Link>
 
-          <button
-            type="button"
-            disabled={busyAction}
-            onClick={handleSimulateLow}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50"
-            title="Seed 4 consecutive low-mood days in the backend to test the Tier 1 Rule"
-          >
-            <Zap className="w-3.5 h-3.5 text-amber-600" />
-            <span>Test Tier 1 Rule</span>
-          </button>
+          {TEST_TOOLS_ENABLED && (
+            <button
+              type="button"
+              disabled={busyAction}
+              onClick={handleSimulateLow}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50"
+              title="Seed 4 consecutive low-mood days in the backend to test the Tier 1 Rule"
+            >
+              <Zap className="w-3.5 h-3.5 text-amber-600" />
+              <span>Test Tier 1 Rule</span>
+            </button>
+          )}
 
           <button
             type="button"

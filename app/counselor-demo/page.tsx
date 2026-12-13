@@ -32,6 +32,7 @@ import {
   PhoneCall,
 } from 'lucide-react';
 import { contactHref } from '../../lib/contact';
+import { TEST_TOOLS_ENABLED } from '../../lib/featureFlags';
 import {
   fetchCounselorAuth,
   fetchCounselorDesk,
@@ -1071,13 +1072,15 @@ export default function CounselorDemoPage() {
               {filteredRequests.length === 0 ? (
                 <div className="bg-white rounded-2xl p-6 border border-slate-200 text-center text-xs text-slate-400 space-y-2">
                   <p>No student consultation requests in this queue yet.</p>
-                  <p className="text-[11px]">
-                    Try triggering <strong>Test Tier 1 Rule</strong> on{' '}
-                    <Link href="/dashboard" className="text-violet-600 font-bold underline">
-                      My Progress
-                    </Link>{' '}
-                    and sending an anonymous request!
-                  </p>
+                  {TEST_TOOLS_ENABLED && (
+                    <p className="text-[11px]">
+                      Try triggering <strong>Test Tier 1 Rule</strong> on{' '}
+                      <Link href="/dashboard" className="text-violet-600 font-bold underline">
+                        My Progress
+                      </Link>{' '}
+                      and sending an anonymous request!
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-2">
