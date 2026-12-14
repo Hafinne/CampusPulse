@@ -45,6 +45,17 @@ export async function POST(request: Request) {
       triggerSource?: TriggerSource;
     };
 
+    const existing = await listStudentCounselorRequests(session.studentId);
+    if (existing.some((r) => r.status !== 'Completed')) {
+      return NextResponse.json(
+        {
+          error:
+            'You already have an open request. A counselor will respond to it; you can send a new one once it is completed.',
+        },
+        { status: 409 }
+      );
+    }
+
     if (!body.topic || !body.preference) {
       return NextResponse.json(
         { error: 'Topic and consultation preference are required.' },
@@ -71,7 +82,8 @@ export async function POST(request: Request) {
       preference: body.preference,
       moodLevel,
       studentNote,
-      triggerSource: body.triggerSource || 'tier1_soft_nudge',
+      // Tier 2 requests only come from /api/crisis-alerts; students cannot self-escalate here
+      triggerSource: body.triggerSource === 'voluntary' ? 'voluntary' : 'tier1_soft_nudge',
       contact: parsedContact.contact,
     });
 

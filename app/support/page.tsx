@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import {
   PhoneCall,
   Building2,
@@ -117,7 +118,12 @@ export default function SupportPage() {
             <span className="font-bold text-slate-800 flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5 text-violet-600" /> Appointments
             </span>
-            <p className="text-slate-600">AGU Student Affairs / PDRM or anonymous request via CampusPulse</p>
+            <p className="text-slate-600">
+              AGU Student Affairs / PDRM or{' '}
+              <Link href="/dashboard#talk" className="font-bold text-violet-700 underline">
+                anonymous request via CampusPulse
+              </Link>
+            </p>
           </div>
         </div>
       </div>

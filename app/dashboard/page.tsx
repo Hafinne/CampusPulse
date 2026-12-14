@@ -57,6 +57,9 @@ export default function DashboardPage() {
 
   const [identityModalOpen, setIdentityModalOpen] = useState<boolean>(false);
   const [showBookingForm, setShowBookingForm] = useState<boolean>(false);
+  const [bookingSource, setBookingSource] = useState<'tier1_soft_nudge' | 'voluntary'>(
+    'tier1_soft_nudge'
+  );
   const [topic, setTopic] = useState<string>('Academic Stress & Burnout');
   const [preference, setPreference] = useState<string>('Confidential 1-on-1 (Online)');
   const [studentNote, setStudentNote] = useState<string>('');
@@ -169,12 +172,35 @@ export default function DashboardPage() {
     }
   };
 
-  const handleOpenBooking = () => {
-    if (!studentNote && entries[0]?.reflection) {
+  const handleOpenBooking = (source: 'tier1_soft_nudge' | 'voluntary' = 'tier1_soft_nudge') => {
+    if (source === 'tier1_soft_nudge' && !studentNote && entries[0]?.reflection) {
       setStudentNote(entries[0].reflection);
     }
+    setBookingSource(source);
     setShowBookingForm(true);
   };
+
+  // Deep link from the Support page: /dashboard#talk opens the voluntary form
+  useEffect(() => {
+    if (window.location.hash !== '#talk') return;
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      setBookingSource('voluntary');
+      setShowBookingForm(true);
+      scrollTimer = setTimeout(
+        () =>
+          document
+            .getElementById('counselor-request-form')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        100
+      );
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(scrollTimer);
+    };
+  }, []);
 
   const handleSubmitCounselorRequest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -199,7 +225,7 @@ export default function DashboardPage() {
         studentNote,
         ...(contactConsent.consent ? contactInput : {}),
         moodLevel: latestMood,
-        triggerSource: 'tier1_soft_nudge',
+        triggerSource: isTier1Triggered ? 'tier1_soft_nudge' : bookingSource,
       });
       setSession(updatedSession);
       setMyRequests((prev) => [created, ...prev]);
@@ -226,6 +252,132 @@ export default function DashboardPage() {
   // Tier 1 Rule: 4 strictly consecutive calendar days of low mood / elevated weighted triage score
   const effectiveTier1 = tier1Eval || evaluateTier1Status(entries);
   const isTier1Triggered = effectiveTier1.triggered;
+  const hasOpenRequest = myRequests.some((r) => r.status !== 'Completed');
+
+  // Shared counselor request form: opened from the Tier 1 card or voluntarily
+  const bookingForm = (
+    <form
+      onSubmit={handleSubmitCounselorRequest}
+      id="counselor-request-form"
+      className="bg-white/95 rounded-2xl p-4 sm:p-5 border border-amber-200 shadow-sm space-y-4 text-xs animate-pop-in"
+    >
+      <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div className="flex items-center gap-2">
+          <Calendar className="w-4 h-4 text-violet-600" />
+          <span className="font-black text-slate-900 text-sm">
+            {bookingSource === 'voluntary'
+                ? 'Talk to a Campus Counselor'
+                : 'Schedule Voluntary Counselor Check-in'}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowBookingForm(false)}
+          className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label className="block font-bold text-slate-700 mb-1">
+            What would you like to talk about?
+          </label>
+          <select
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 font-medium focus:border-violet-500 focus:bg-white outline-none"
+          >
+            <option value="Academic Stress & Burnout">Academic Stress &amp; Burnout</option>
+            <option value="Feeling Isolated or Disconnected">
+              Feeling Isolated or Disconnected
+            </option>
+            <option value="Sleep & Energy Exhaustion">Sleep &amp; Energy Exhaustion</option>
+            <option value="General Well-Being Check-in">General Well-Being Check-in</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block font-bold text-slate-700 mb-1">
+            Preferred Meeting Format
+          </label>
+          <select
+            value={preference}
+            onChange={(e) => setPreference(e.target.value)}
+            className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 font-medium focus:border-violet-500 focus:bg-white outline-none"
+          >
+            <option value="Confidential 1-on-1 (Online)">
+              Confidential 1-on-1 (Online)
+            </option>
+            <option value="In-Person (AGU PDRM Office)">
+              In-Person (AGU PDRM Office)
+            </option>
+            <option value="Anonymous Async Text Chat">Anonymous Async Text Chat</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label className="block font-bold text-slate-700 mb-1">
+          Brief Note (Optional)
+        </label>
+        <textarea
+          rows={2}
+          maxLength={200}
+          value={studentNote}
+          onChange={(e) => setStudentNote(e.target.value)}
+          placeholder="Optional context for your counselor..."
+          className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 focus:border-violet-500 focus:bg-white outline-none resize-none"
+        />
+      </div>
+
+      <ContactConsentFields
+        value={contactConsent}
+        onChange={(next) => {
+          setContactConsent(next);
+          setContactError(null);
+        }}
+        disabled={busyAction}
+      />
+      {contactError && (
+        <p role="alert" className="text-[11px] font-semibold text-rose-700">
+          {contactError}
+        </p>
+      )}
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+        <span className="text-[11px] text-slate-500 flex items-center gap-1.5">
+          <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <span>
+            {contactConsent.consent ? (
+              <>Sent as <strong>{pseudonym}</strong> + your contact details</>
+            ) : (
+              <>Sent pseudonymously as <strong>{pseudonym}</strong></>
+            )}
+          </span>
+        </span>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowBookingForm(false)}
+            className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={busyAction}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold shadow-xs hover:shadow-md transition-all cursor-pointer disabled:opacity-50"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>{busyAction ? 'Sending...' : 'Send Request to Counselor'}</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  );
 
   return (
     <div className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-6">
@@ -408,11 +560,15 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          {!showBookingForm ? (
+          {hasOpenRequest ? (
+            <p className="text-xs font-semibold text-amber-950">
+              Your request has been sent. You can follow its status below.
+            </p>
+          ) : !showBookingForm ? (
             <div className="pt-1 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                onClick={handleOpenBooking}
+                onClick={() => handleOpenBooking('tier1_soft_nudge')}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 text-white font-bold text-xs hover:bg-violet-700 shadow-sm transition-all cursor-pointer"
               >
                 <MessageSquareHeart className="w-4 h-4 text-pink-200" />
@@ -428,128 +584,30 @@ export default function DashboardPage() {
               </Link>
             </div>
           ) : (
-            /* INLINE SOFT-NUDGE APPOINTMENT BOOKING FORM */
-            <form
-              onSubmit={handleSubmitCounselorRequest}
-              className="bg-white/95 rounded-2xl p-4 sm:p-5 border border-amber-200 shadow-sm space-y-4 text-xs animate-pop-in"
-            >
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-violet-600" />
-                  <span className="font-black text-slate-900 text-sm">
-                    Schedule Voluntary Counselor Check-in
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowBookingForm(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    What would you like to talk about?
-                  </label>
-                  <select
-                    value={topic}
-                    onChange={(e) => setTopic(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 font-medium focus:border-violet-500 focus:bg-white outline-none"
-                  >
-                    <option value="Academic Stress & Burnout">Academic Stress &amp; Burnout</option>
-                    <option value="Feeling Isolated or Disconnected">
-                      Feeling Isolated or Disconnected
-                    </option>
-                    <option value="Sleep & Energy Exhaustion">Sleep &amp; Energy Exhaustion</option>
-                    <option value="General Well-Being Check-in">General Well-Being Check-in</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Preferred Meeting Format
-                  </label>
-                  <select
-                    value={preference}
-                    onChange={(e) => setPreference(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 font-medium focus:border-violet-500 focus:bg-white outline-none"
-                  >
-                    <option value="Confidential 1-on-1 (Online)">
-                      Confidential 1-on-1 (Online)
-                    </option>
-                    <option value="In-Person (AGU PDRM Office)">
-                      In-Person (AGU PDRM Office)
-                    </option>
-                    <option value="Anonymous Async Text Chat">Anonymous Async Text Chat</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Brief Note (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  maxLength={200}
-                  value={studentNote}
-                  onChange={(e) => setStudentNote(e.target.value)}
-                  placeholder="Optional context for your counselor..."
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 focus:border-violet-500 focus:bg-white outline-none resize-none"
-                />
-              </div>
-
-              <ContactConsentFields
-                value={contactConsent}
-                onChange={(next) => {
-                  setContactConsent(next);
-                  setContactError(null);
-                }}
-                disabled={busyAction}
-              />
-              {contactError && (
-                <p role="alert" className="text-[11px] font-semibold text-rose-700">
-                  {contactError}
-                </p>
-              )}
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                <span className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>
-                    {contactConsent.consent ? (
-                      <>Sent as <strong>{pseudonym}</strong> + your contact details</>
-                    ) : (
-                      <>Sent pseudonymously as <strong>{pseudonym}</strong></>
-                    )}
-                  </span>
-                </span>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowBookingForm(false)}
-                    className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={busyAction}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold shadow-xs hover:shadow-md transition-all cursor-pointer disabled:opacity-50"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{busyAction ? 'Sending...' : 'Send Request to Counselor'}</span>
-                  </button>
-                </div>
-              </div>
-            </form>
+            bookingForm
           )}
         </div>
       )}
+
+      {/* VOLUNTARY COUNSELOR REQUEST (AVAILABLE ANY DAY, NO TIER 1 NEEDED).
+          Hidden while the student already has an open request, to avoid duplicates. */}
+      {!isTier1Triggered &&
+        !hasOpenRequest &&
+        (showBookingForm ? (
+          bookingForm
+        ) : (
+          <div className="bg-white border border-purple-100 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-xs">
+            <span className="text-slate-700">Want to talk to a counselor?</span>
+            <button
+              type="button"
+              onClick={() => handleOpenBooking('voluntary')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 text-white font-bold hover:bg-violet-700 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <MessageSquareHeart className="w-3.5 h-3.5 text-pink-200" />
+              <span>Request a chat</span>
+            </button>
+          </div>
+        ))}
 
       {/* LIVE COUNSELOR REQUEST TRACKER */}
       {myRequests.length > 0 && (
