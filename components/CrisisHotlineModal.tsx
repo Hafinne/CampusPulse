@@ -183,8 +183,8 @@ export default function CrisisHotlineModal({
                     Alert On-Duty Campus Counselor (Pseudonymous Tier 2 Protocol)
                   </strong>
                   <span>
-                    Securely notify on-duty AGU PDRM counselors under your anonymous ID. Your
-                    name is only shared if you choose to below.
+                    Ask a counselor to follow up with you. Your name and contact details are
+                    only shared if you choose to below.
                   </span>
                 </div>
               </div>
@@ -252,9 +252,9 @@ export default function CrisisHotlineModal({
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-500 flex items-start gap-2">
             <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
             <span>
-              <strong>Client-side keyword check:</strong> Crisis detection runs locally in your
-              browser. If you alert counselors, only your anonymous ID is shared, plus contact
-              details only if you tick the box above.
+              <strong>Safety check:</strong> When a check-in note mentions self-harm, counselors
+              automatically receive an anonymous alert with your ID only. Your name and contact
+              details are shared only if you tick the box above.
             </span>
           </div>
 
