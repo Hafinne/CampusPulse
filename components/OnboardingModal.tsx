@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Lock, PhoneCall, Sparkles, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Lock, PhoneCall, Sparkles, ArrowRight, BellRing } from 'lucide-react';
 import type { BaselineDemographics } from '../lib/types';
 import { fetchOnboardingStatus, submitOnboarding } from '../lib/apiClient';
 
@@ -174,6 +174,13 @@ export default function OnboardingModal() {
               <span>
                 <strong>24/7 Support:</strong> Emergency contacts (<strong>112</strong> &amp;{' '}
                 <strong>Alo 183</strong>) are always one tap away.
+              </span>
+            </div>
+            <div className="flex items-start gap-2.5 text-slate-700">
+              <BellRing className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>
+                <strong>Safety check:</strong> If your note mentions self-harm, an anonymous alert
+                (your ID only, never your name) is sent to campus counselors.
               </span>
             </div>
           </div>
