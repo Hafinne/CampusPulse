@@ -16,6 +16,7 @@ Ekipten (özel mesajla) şu 6 değeri alın:
 | `CAMPUSPULSE_PSEUDONYM_SALT` | Anonim öğrenci kimliklerini üreten gizli tuz (**pilot başladıktan sonra asla değiştirilmez**, değişirse tüm öğrenciler hesaplarını kaybeder) |
 | `CAMPUSPULSE_SESSION_SECRET` | Oturum çerezlerini imzalayan gizli anahtar |
 | `COUNSELOR_ACCESS_CODE` | Danışman paneli giriş kodu (en az 12 karakter; varsayılan demo kodu canlıda kabul edilmez) |
+| `PILOT_ACCESS_CODE` | *(İsteğe bağlı)* Pilot katılım kodu. Tanımlanırsa öğrenciler ilk giriş ekranında bu kodu girmeden check-in yapamaz. Büyük/küçük harf, boşluk ve tire önemsizdir. Tanımlanmazsa özellik kapalıdır. |
 
 Canlı ortamda bu değerlerden biri eksik ya da zayıfsa uygulama bilerek hata verir; bilinen varsayılan değerlere sessizce geri dönmez.
 
@@ -33,7 +34,7 @@ Canlı ortamda bu değerlerden biri eksik ya da zayıfsa uygulama bilerek hata v
 
 ## 3. Ortam değişkenleri (Environment Variables)
 
-Import ekranındaki **Environment Variables** bölümünü açın ve yukarıdaki **6 değişkeni** tek tek ekleyin (isim soldaki kutuya, değer sağdaki kutuya).
+Import ekranındaki **Environment Variables** bölümünü açın ve yukarıdaki **6 zorunlu değişkeni** (ve isterseniz `PILOT_ACCESS_CODE`'u) tek tek ekleyin (isim soldaki kutuya, değer sağdaki kutuya).
 
 - `NEXT_PUBLIC_ENABLE_TEST_TOOLS` değişkenini **eklemeyin**. Eklenmezse "Test Tier 1" gibi sahte veri üreten test butonları canlıda kapalı kalır.
 - `CAMPUSPULSE_FORCE_LOCAL_DB` değişkenini **eklemeyin** (yalnızca bilgisayarda geliştirme içindir).
@@ -57,6 +58,7 @@ Vercel, her PR için ayrı bir "Preview" sitesi oluşturur. Bu sitelerin gerçek
 
 - `main` dalına merge edilen her PR **otomatik olarak** canlıya çıkar; ek bir işlem gerekmez.
 - Bir ortam değişkeni değişirse: **Deployments → en üstteki deploy → ⋯ → Redeploy** (özellikle `NEXT_PUBLIC_` ile başlayanlar build sırasında koda gömüldüğü için yeniden deploy şarttır).
+- `PILOT_ACCESS_CODE` sonradan eklenir veya değiştirilirse de aynı şekilde **Redeploy** gerekir. Kodu yalnızca pilot katılımcılarıyla paylaşın; repoya yazmayın.
 - Hata ayıklama için: **Deployments → ilgili deploy → Logs**.
 
 ## Pilot başlamadan hemen önce (ekip)

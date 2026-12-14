@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import MoodTrendChart from '../../components/MoodTrendChart';
 import AnonymousIdentityModal from '../../components/AnonymousIdentityModal';
+import OnboardingModal from '../../components/OnboardingModal';
 import {
   clearCheckIns,
   fetchCheckIns,
@@ -381,6 +382,8 @@ export default function DashboardPage() {
 
   return (
     <div className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-6">
+      <OnboardingModal />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-purple-100">
         <div>

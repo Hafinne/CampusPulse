@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 import {
+  consentRequiredResponse,
+  DAILY_CHECKIN_LIMIT,
+} from '../../../lib/server/pilotGate';
+import {
   CampusFeeling,
   MoodLevel,
   PeerObservation,
@@ -45,6 +49,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const { session, cookieToken } = await getOrCreateStudentSession();
+    if (!session.consentAcceptedAt) return consentRequiredResponse();
     const body = (await request.json().catch(() => ({}))) as {
       mood?: number;
       campusFeeling?: CampusFeeling;
@@ -83,6 +88,16 @@ export async function POST(request: Request) {
       typeof body.duration_ms === 'number' && Number.isFinite(body.duration_ms)
         ? body.duration_ms
         : undefined;
+
+    // Anti-spam: at most DAILY_CHECKIN_LIMIT check-ins per anonymous ID per (UTC) day
+    const todayUtc = new Date().toISOString().split('T')[0];
+    const existingEntries = await listStudentCheckIns(session.studentId);
+    if (existingEntries.filter((e) => e.date === todayUtc).length >= DAILY_CHECKIN_LIMIT) {
+      return NextResponse.json(
+        { error: `You have already checked in ${DAILY_CHECKIN_LIMIT} times today. See you tomorrow!` },
+        { status: 429 }
+      );
+    }
 
     const entry = await createStudentCheckIn({
       studentId: session.studentId,
