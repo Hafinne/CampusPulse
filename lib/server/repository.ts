@@ -640,10 +640,13 @@ export async function createStudentCounselorRequest(input: {
   contact?: SharedContact | null;
 }): Promise<CounselorRequest> {
   const now = new Date().toISOString();
+  const triggerSource = input.triggerSource || 'tier1_soft_nudge';
+  // Voluntary requests without a note stay empty instead of claiming a Tier 1 streak
   const note =
     input.studentNote.trim().slice(0, 300) ||
-    'Tier 1 Soft-Nudge referral initiated after 4 consecutive low-mood days.';
-  const triggerSource = input.triggerSource || 'tier1_soft_nudge';
+    (triggerSource === 'tier1_soft_nudge'
+      ? 'Tier 1 Soft-Nudge referral initiated after 4 consecutive low-mood days.'
+      : '');
   const priority = computeRequestPriorityScore({
     triggerSource,
     moodLevel: input.moodLevel,
