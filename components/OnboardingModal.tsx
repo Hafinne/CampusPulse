@@ -137,15 +137,15 @@ export default function OnboardingModal() {
       aria-modal="true"
       aria-labelledby="onboarding-title"
     >
-      <div className="w-full max-w-md bg-white rounded-3xl border border-purple-100 shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div className="w-full max-w-md bg-white rounded-3xl border border-sage-100 shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
         {/* Compact Header */}
-        <div className="bg-gradient-to-r from-violet-600 to-purple-600 px-5 py-4 text-white">
+        <div className="bg-gradient-to-r from-sage-600 to-sage-600 px-5 py-4 text-white">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
               <Sparkles className="w-3 h-3 text-yellow-300" />
               <span>AGU GLB 300 Pilot</span>
             </span>
-            <span className="text-[11px] text-violet-100 font-medium">One-time setup</span>
+            <span className="text-[11px] text-sage-100 font-medium">One-time setup</span>
           </div>
           <h2 id="onboarding-title" className="text-lg font-black mt-1.5">
             Welcome to CampusPulse
@@ -163,7 +163,7 @@ export default function OnboardingModal() {
               </span>
             </div>
             <div className="flex items-start gap-2.5 text-slate-700">
-              <ShieldCheck className="w-4 h-4 text-violet-600 shrink-0 mt-0.5" />
+              <ShieldCheck className="w-4 h-4 text-sage-600 shrink-0 mt-0.5" />
               <span>
                 <strong>Daily Well-Being Check-in:</strong> Takes ~15 seconds. Not a medical
                 diagnosis and does not replace professional counseling.
@@ -208,8 +208,8 @@ export default function OnboardingModal() {
                       onClick={() => toggleAnswer(q.field, opt.value)}
                       className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
                         answers[q.field] === opt.value
-                          ? 'bg-violet-600 text-white border-violet-600'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-violet-300'
+                          ? 'bg-sage-600 text-white border-sage-600'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-sage-300'
                       }`}
                     >
                       {opt.label}
@@ -226,7 +226,7 @@ export default function OnboardingModal() {
               type="button"
               disabled={saving}
               onClick={() => void finish(hasSelectedAny)}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 to-purple-600 text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sage-600 to-sage-600 text-white font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <span>{saving ? 'Starting...' : 'I Understand — Start Anonymously'}</span>
               <ArrowRight className="w-4 h-4" />

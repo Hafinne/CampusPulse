@@ -99,9 +99,9 @@ export default function AnonymousIdentityModal({
       aria-modal="true"
       aria-labelledby="anon-id-modal-title"
     >
-      <div className="relative w-full max-w-lg bg-white rounded-3xl border-2 border-violet-200 shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-lg bg-white rounded-3xl border-2 border-sage-200 shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 p-5 text-white flex items-start justify-between gap-3">
+        <div className="bg-gradient-to-r from-sage-600 via-sage-600 to-sage-600 p-5 text-white flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
               <KeyRound className="w-5 h-5" />
@@ -110,7 +110,7 @@ export default function AnonymousIdentityModal({
               <h2 id="anon-id-modal-title" className="text-lg font-black">
                 Anonymous Token &amp; Recovery Code
               </h2>
-              <p className="text-xs text-violet-100">
+              <p className="text-xs text-sage-100">
                 Zero names, emails, or student IDs — protected by salted HMAC-SHA256 UUIDs.
               </p>
             </div>
@@ -129,12 +129,12 @@ export default function AnonymousIdentityModal({
         {/* Content */}
         <div className="p-5 sm:p-6 space-y-5 text-xs">
           {/* Current Salted Identity Summary */}
-          <div className="p-4 rounded-2xl bg-violet-50/70 border border-violet-200 space-y-2">
+          <div className="p-4 rounded-2xl bg-sage-50/70 border border-sage-200 space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="font-bold text-violet-950 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-violet-600" />
+              <span className="font-bold text-sage-950 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-sage-600" />
                 <span>Active Pseudonym:</span>
-                <span className="font-mono text-violet-700">{session.pseudonym}</span>
+                <span className="font-mono text-sage-700">{session.pseudonym}</span>
               </span>
               <span
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -150,7 +150,7 @@ export default function AnonymousIdentityModal({
               </span>
             </div>
 
-            <div className="text-[11px] text-slate-600 font-mono break-all bg-white/80 px-2.5 py-1.5 rounded-xl border border-violet-100">
+            <div className="text-[11px] text-slate-600 font-mono break-all bg-white/80 px-2.5 py-1.5 rounded-xl border border-sage-100">
               Salted UUID: {session.studentId}
             </div>
           </div>
@@ -168,7 +168,7 @@ export default function AnonymousIdentityModal({
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-xl bg-violet-600 text-white font-bold hover:bg-violet-700 transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-xl bg-sage-600 text-white font-bold hover:bg-sage-700 transition-colors cursor-pointer shrink-0"
                 >
                   {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   <span>{copied ? 'Copied' : 'Copy'}</span>
@@ -209,7 +209,7 @@ export default function AnonymousIdentityModal({
             className="pt-3 border-t border-slate-100 space-y-2"
           >
             <label className="block font-bold text-slate-800 flex items-center gap-1.5">
-              <ArrowRightLeft className="w-3.5 h-3.5 text-violet-600" />
+              <ArrowRightLeft className="w-3.5 h-3.5 text-sage-600" />
               <span>Continue From Another Device (Restore Code)</span>
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
@@ -218,7 +218,7 @@ export default function AnonymousIdentityModal({
                 value={restoreInput}
                 onChange={(e) => setRestoreInput(e.target.value)}
                 placeholder="CP-XXXX-XXXX-XXXX"
-                className="flex-1 p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-slate-800 uppercase focus:border-violet-500 focus:bg-white outline-none"
+                className="flex-1 p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-slate-800 uppercase focus:border-sage-500 focus:bg-white outline-none"
               />
               <button
                 type="submit"
@@ -245,7 +245,7 @@ export default function AnonymousIdentityModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-violet-100 text-violet-800 font-bold hover:bg-violet-200 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-sage-100 text-sage-800 font-bold hover:bg-sage-200 transition-colors cursor-pointer"
             >
               Done
             </button>

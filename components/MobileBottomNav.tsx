@@ -23,7 +23,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile thumb-zone navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-purple-100 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-sage-100 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]"
     >
       <div className="grid grid-cols-4 h-16 max-w-lg mx-auto px-2">
         {items.map((item) => {
@@ -38,11 +38,11 @@ export default function MobileBottomNav() {
               href={item.href}
               className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl my-1.5 transition-colors ${
                 active
-                  ? 'text-violet-700 bg-violet-50 font-extrabold'
+                  ? 'text-sage-700 bg-sage-50 font-extrabold'
                   : 'text-slate-500 hover:text-slate-800 font-semibold'
               }`}
             >
-              <Icon className={`w-5 h-5 ${active ? 'text-violet-600' : 'text-slate-400'}`} />
+              <Icon className={`w-5 h-5 ${active ? 'text-sage-600' : 'text-slate-400'}`} />
               <span className="text-[11px] leading-none">{item.label}</span>
             </Link>
           );

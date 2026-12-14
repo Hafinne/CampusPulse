@@ -54,7 +54,7 @@ export default function SupportPage() {
             href="tel:183"
             className="bg-white p-4 rounded-2xl border border-rose-200 hover:border-rose-400 transition-colors flex flex-col justify-between gap-1"
           >
-            <span className="font-bold text-violet-700 text-[11px] uppercase flex items-center gap-1">
+            <span className="font-bold text-sage-700 text-[11px] uppercase flex items-center gap-1">
               <PhoneCall className="w-3.5 h-3.5" /> Social Support (TR)
             </span>
             <strong className="text-lg font-black text-slate-900">Alo 183</strong>
@@ -63,7 +63,7 @@ export default function SupportPage() {
 
           <a
             href="tel:988"
-            className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-violet-300 transition-colors flex flex-col justify-between gap-1"
+            className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-sage-300 transition-colors flex flex-col justify-between gap-1"
           >
             <span className="font-bold text-slate-600 text-[11px] uppercase flex items-center gap-1">
               <PhoneCall className="w-3.5 h-3.5" /> International / US
@@ -75,10 +75,10 @@ export default function SupportPage() {
       </div>
 
       {/* 2. AGU PDRM CAMPUS COUNSELING */}
-      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-purple-100 shadow-xs space-y-4">
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-sage-100 shadow-xs space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-violet-100 text-violet-700">
+            <div className="p-2 rounded-xl bg-sage-100 text-sage-700">
               <Heart className="w-5 h-5" />
             </div>
             <div>
@@ -92,7 +92,7 @@ export default function SupportPage() {
             href="https://www.agu.edu.tr"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-bold text-violet-700 hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-bold text-sage-700 hover:underline"
           >
             <span>agu.edu.tr</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -102,25 +102,25 @@ export default function SupportPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
           <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="font-bold text-slate-800 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-violet-600" /> Location
+              <MapPin className="w-3.5 h-3.5 text-sage-600" /> Location
             </span>
             <p className="text-slate-600">AGU Sümer Campus, Kayseri (Student Center / PDRM)</p>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="font-bold text-slate-800 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-violet-600" /> Office Hours
+              <Clock className="w-3.5 h-3.5 text-sage-600" /> Office Hours
             </span>
             <p className="text-slate-600">Mon – Fri • 08:30 – 17:30</p>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
             <span className="font-bold text-slate-800 flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-violet-600" /> Appointments
+              <Building2 className="w-3.5 h-3.5 text-sage-600" /> Appointments
             </span>
             <p className="text-slate-600">
               AGU Student Affairs / PDRM or{' '}
-              <Link href="/dashboard#talk" className="font-bold text-violet-700 underline">
+              <Link href="/dashboard#talk" className="font-bold text-sage-700 underline">
                 anonymous request via CampusPulse
               </Link>
             </p>
@@ -130,21 +130,21 @@ export default function SupportPage() {
 
       {/* 3. EVERYDAY RESETS */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-        <div className="p-4 rounded-2xl bg-white border border-purple-100 space-y-1">
-          <span className="font-bold text-violet-950 flex items-center gap-1.5">
-            <Coffee className="w-4 h-4 text-violet-600" /> Connect with Peers
+        <div className="p-4 rounded-2xl bg-white border border-sage-100 space-y-1">
+          <span className="font-bold text-sage-950 flex items-center gap-1.5">
+            <Coffee className="w-4 h-4 text-sage-600" /> Connect with Peers
           </span>
           <p className="text-slate-500">Take a short coffee break with a classmate or friend.</p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-purple-100 space-y-1">
+        <div className="p-4 rounded-2xl bg-white border border-sage-100 space-y-1">
           <span className="font-bold text-sky-950 flex items-center gap-1.5">
             <Compass className="w-4 h-4 text-sky-600" /> Campus Quiet Spaces
           </span>
           <p className="text-slate-500">Step outside to Sümer Campus lawns or quiet library corners.</p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-purple-100 space-y-1">
+        <div className="p-4 rounded-2xl bg-white border border-sage-100 space-y-1">
           <span className="font-bold text-emerald-950 flex items-center gap-1.5">
             <Building2 className="w-4 h-4 text-emerald-600" /> Academic Advisors
           </span>

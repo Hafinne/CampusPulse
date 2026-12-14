@@ -145,9 +145,9 @@ export default function CrisisHotlineModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <a
                 href="tel:183"
-                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-violet-300 hover:bg-violet-50/40 transition-all"
+                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-sage-300 hover:bg-sage-50/40 transition-all"
               >
-                <span className="text-[10px] font-bold uppercase tracking-wide text-violet-700 block">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-sage-700 block">
                   Sosyal Destek (TR)
                 </span>
                 <strong className="text-sm font-black text-slate-900 block mt-0.5">
@@ -160,9 +160,9 @@ export default function CrisisHotlineModal({
 
               <a
                 href="tel:988"
-                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-violet-300 hover:bg-violet-50/40 transition-all"
+                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-sage-300 hover:bg-sage-50/40 transition-all"
               >
-                <span className="text-[10px] font-bold uppercase tracking-wide text-violet-700 block">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-sage-700 block">
                   International / US
                 </span>
                 <strong className="text-sm font-black text-slate-900 block mt-0.5">
@@ -175,11 +175,11 @@ export default function CrisisHotlineModal({
             </div>
 
             {/* Secure Pseudonymous On-Duty Counselor Alert Box */}
-            <div className="p-4 rounded-2xl bg-violet-50/80 border-2 border-violet-200 space-y-2.5 text-xs">
+            <div className="p-4 rounded-2xl bg-sage-50/80 border-2 border-sage-200 space-y-2.5 text-xs">
               <div className="flex items-start gap-2.5">
-                <HeartHandshake className="w-4 h-4 text-violet-700 shrink-0 mt-0.5" />
+                <HeartHandshake className="w-4 h-4 text-sage-700 shrink-0 mt-0.5" />
                 <div className="text-slate-700">
-                  <strong className="text-violet-950 block">
+                  <strong className="text-sage-950 block">
                     Alert On-Duty Campus Counselor (Pseudonymous Tier 2 Protocol)
                   </strong>
                   <span>
@@ -216,7 +216,7 @@ export default function CrisisHotlineModal({
                       type="checkbox"
                       checked={alsoCallback}
                       onChange={(e) => setAlsoCallback(e.target.checked)}
-                      className="rounded border-violet-300 text-violet-600 focus:ring-violet-500"
+                      className="rounded border-sage-300 text-sage-600 focus:ring-sage-500"
                     />
                     <span>
                       Also add an urgent priority consultation slot to the counselor triage queue
@@ -263,7 +263,7 @@ export default function CrisisHotlineModal({
             <Link
               href="/support"
               onClick={onClose}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-violet-600 text-white font-bold text-xs hover:bg-violet-700 transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-sage-600 text-white font-bold text-xs hover:bg-sage-700 transition-colors"
             >
               <LifeBuoy className="w-4 h-4" />
               <span>View All Campus Support Resources</span>

@@ -52,7 +52,7 @@ export default function CampusFeelingSelector({ value, onSelect }: CampusFeeling
             className={`flex items-center gap-3.5 text-left p-4 rounded-2xl border-2 transition-all cursor-pointer min-h-[64px] active:scale-[0.99] ${
               isSelected
                 ? `${opt.selectedClasses} shadow-sm`
-                : 'bg-white border-slate-200 hover:border-violet-300'
+                : 'bg-white border-slate-200 hover:border-sage-300'
             }`}
           >
             <div className="p-2.5 rounded-xl bg-white shadow-xs border border-slate-100 shrink-0">

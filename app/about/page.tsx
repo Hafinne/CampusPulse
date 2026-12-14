@@ -37,12 +37,12 @@ export default function AboutPage() {
     <div className="py-8 sm:py-12 px-4 sm:px-6 max-w-4xl mx-auto space-y-8">
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto space-y-2.5">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-bold">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage-100 text-sage-800 text-xs font-bold">
           <Sparkles className="w-3.5 h-3.5 text-amber-500" />
           <span>Abdullah Gül University • GLB 300</span>
         </span>
         <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-          About Campus<span className="text-violet-600">Pulse</span>
+          About Campus<span className="text-sage-600">Pulse</span>
         </h1>
         <p className="text-sm text-slate-600">
           A privacy-preserving 15-second daily well-being check-in shifting campus support from
@@ -82,9 +82,9 @@ export default function AboutPage() {
       </div>
 
       {/* Interdisciplinary AGU Team */}
-      <div className="bg-white rounded-3xl p-6 border border-purple-100 shadow-xs space-y-4">
+      <div className="bg-white rounded-3xl p-6 border border-sage-100 shadow-xs space-y-4">
         <div className="flex items-center gap-2">
-          <Users className="w-5 h-5 text-violet-600" />
+          <Users className="w-5 h-5 text-sage-600" />
           <h2 className="text-lg font-black text-slate-900">Interdisciplinary AGU Team</h2>
         </div>
 
@@ -96,7 +96,7 @@ export default function AboutPage() {
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <strong className="text-slate-900 text-sm">{member.name}</strong>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sage-100 text-sage-800">
                   {member.dept}
                 </span>
               </div>
@@ -109,7 +109,7 @@ export default function AboutPage() {
       {/* Compact Ethics Charter */}
       <div id="ethics" className="bg-slate-900 text-white rounded-3xl p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Lock className="w-4 h-4 text-violet-400" />
+          <Lock className="w-4 h-4 text-sage-400" />
           <h2 className="text-base font-black">Ethics &amp; Privacy Commitments</h2>
         </div>
 
@@ -135,7 +135,7 @@ export default function AboutPage() {
         <div className="pt-2 flex justify-end">
           <Link
             href="/check-in"
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-violet-600 text-white font-bold text-xs hover:bg-violet-500 transition-colors"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-sage-600 text-white font-bold text-xs hover:bg-sage-500 transition-colors"
           >
             <span>Start 15s Check-in</span>
             <ArrowRight className="w-3.5 h-3.5" />

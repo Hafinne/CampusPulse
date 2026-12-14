@@ -202,11 +202,11 @@ function CheckInForm() {
       <OnboardingModal />
 
       {isSubmitted && submittedEntry ? (
-        <div className="relative bg-white rounded-3xl p-6 sm:p-8 border border-purple-200 shadow-xl text-center animate-pop-in overflow-hidden">
+        <div className="relative bg-white rounded-3xl p-6 sm:p-8 border border-sage-200 shadow-xl text-center animate-pop-in overflow-hidden">
           <ConfettiCelebration />
 
           <div className="relative z-10 space-y-5">
-            <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-violet-500 via-pink-500 to-amber-400 flex items-center justify-center text-white mx-auto shadow-md">
+            <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-sage-500 via-peach-500 to-amber-400 flex items-center justify-center text-white mx-auto shadow-md">
               <Sparkles className="w-7 h-7 text-yellow-200" />
             </div>
 
@@ -222,7 +222,7 @@ function CheckInForm() {
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
                       completionSeconds <= 15
                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : 'bg-violet-50 text-violet-800 border-violet-200'
+                        : 'bg-sage-50 text-sage-800 border-sage-200'
                     }`}
                   >
                     <Timer className="w-3.5 h-3.5" />
@@ -260,7 +260,7 @@ function CheckInForm() {
               )}
 
               {submittedEntry.peerObservation === 'yes' && (
-                <p className="text-[11px] text-violet-800 bg-violet-50 border border-violet-200 rounded-lg p-2">
+                <p className="text-[11px] text-sage-800 bg-sage-50 border border-sage-200 rounded-lg p-2">
                   Name-free <strong>Peer Signal (SDG 16)</strong> logged for early campus support.
                 </p>
               )}
@@ -280,14 +280,14 @@ function CheckInForm() {
             <div className="grid grid-cols-2 gap-2.5">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-violet-600 text-white font-bold text-xs shadow-sm hover:bg-violet-700 transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-sage-600 text-white font-bold text-xs shadow-sm hover:bg-sage-700 transition-colors"
               >
                 <BarChart2 className="w-4 h-4" />
                 <span>My Progress</span>
               </Link>
               <Link
                 href="/support"
-                className="inline-flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-xs hover:border-violet-300 transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-xs hover:border-sage-300 transition-colors"
               >
                 <LifeBuoy className="w-4 h-4 text-rose-500" />
                 <span>Support</span>
@@ -308,18 +308,18 @@ function CheckInForm() {
         </div>
       ) : (
         /* STREAMLINED Fitts's Law 3+1 FLOW */
-        <div className="bg-white rounded-3xl p-5 sm:p-8 border border-purple-100 shadow-xl">
+        <div className="bg-white rounded-3xl p-5 sm:p-8 border border-sage-100 shadow-xl">
           {/* Minimal Progress Bar */}
           <div className="mb-6 space-y-2">
             <div className="flex items-center justify-between text-xs font-bold">
-              <span className="text-violet-700">
+              <span className="text-sage-700">
                 Step {currentStep} / {totalSteps}
               </span>
               <span className="text-slate-400">~15s check-in</span>
             </div>
             <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-violet-500 to-pink-500 transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-sage-500 to-peach-500 transition-all duration-300"
                 style={{ width: `${(currentStep / totalSteps) * 100}%` }}
               />
             </div>
@@ -423,7 +423,7 @@ function CheckInForm() {
                     className={`w-full p-4 rounded-2xl border-2 outline-none text-sm text-slate-800 placeholder:text-slate-400 resize-none transition-all ${
                       crisisScan.triggered
                         ? 'border-rose-400 bg-rose-50/30'
-                        : 'border-slate-200 focus:border-violet-500'
+                        : 'border-slate-200 focus:border-sage-500'
                     }`}
                   />
                   <div className="text-right text-[11px] text-slate-400 font-mono mt-1">
@@ -472,7 +472,7 @@ function CheckInForm() {
                   key="next-step-btn"
                   type="button"
                   onClick={handleNext}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-7 py-3 rounded-2xl bg-violet-600 text-white text-sm font-bold shadow-sm hover:bg-violet-700 cursor-pointer min-h-[48px]"
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-7 py-3 rounded-2xl bg-sage-600 text-white text-sm font-bold shadow-sm hover:bg-sage-700 cursor-pointer min-h-[48px]"
                 >
                   <span>{currentStep === 3 && !peerObservation ? 'Skip' : 'Continue'}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -482,7 +482,7 @@ function CheckInForm() {
                   key="submit-checkin-btn"
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-violet-600 text-white text-sm font-extrabold shadow-md hover:shadow-lg cursor-pointer min-h-[52px] disabled:opacity-60"
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-sage-600 text-white text-sm font-extrabold shadow-md hover:shadow-lg cursor-pointer min-h-[52px] disabled:opacity-60"
                 >
                   <CheckCircle2 className="w-4 h-4 text-yellow-300" />
                   <span>{isSubmitting ? 'Saving...' : 'Submit Check-in'}</span>

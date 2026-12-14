@@ -74,7 +74,7 @@ export default function PilotFeedbackCard({ source }: PilotFeedbackCardProps) {
   }
 
   return (
-    <div className="bg-gradient-to-br from-violet-50/90 via-purple-50/70 to-amber-50/60 border border-purple-200/80 rounded-2xl p-4 sm:p-5 text-left space-y-3 relative animate-pop-in">
+    <div className="bg-gradient-to-br from-sage-50/90 via-sage-50/70 to-amber-50/60 border border-sage-200/80 rounded-2xl p-4 sm:p-5 text-left space-y-3 relative animate-pop-in">
       <button
         type="button"
         onClick={() => setDismissed(true)}
@@ -86,7 +86,7 @@ export default function PilotFeedbackCard({ source }: PilotFeedbackCardProps) {
       </button>
 
       <div className="pr-7">
-        <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-violet-700 bg-white/80 px-2 py-0.5 rounded-full border border-violet-200 mb-1">
+        <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-sage-700 bg-white/80 px-2 py-0.5 rounded-full border border-sage-200 mb-1">
           <Sparkles className="w-3 h-3 text-amber-500" />
           <span>Optional GLB300 Pilot Feedback</span>
         </div>
@@ -131,7 +131,7 @@ export default function PilotFeedbackCard({ source }: PilotFeedbackCardProps) {
         </div>
 
         {activeRating > 0 && (
-          <span className="text-xs font-bold text-violet-800 bg-white/80 px-2.5 py-1 rounded-full border border-purple-100">
+          <span className="text-xs font-bold text-sage-800 bg-white/80 px-2.5 py-1 rounded-full border border-sage-100">
             {activeRating}/5 • {RATING_LABELS[activeRating]}
           </span>
         )}
@@ -145,14 +145,14 @@ export default function PilotFeedbackCard({ source }: PilotFeedbackCardProps) {
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           placeholder="Optional short comment (e.g., super fast!)..."
-          className="flex-1 px-3 py-2 rounded-xl border border-purple-200/80 bg-white/90 text-xs text-slate-800 placeholder:text-slate-400 focus:border-violet-500 outline-none"
+          className="flex-1 px-3 py-2 rounded-xl border border-sage-200/80 bg-white/90 text-xs text-slate-800 placeholder:text-slate-400 focus:border-sage-500 outline-none"
         />
 
         <button
           type="button"
           disabled={submitting || rating === 0}
           onClick={() => void handleSubmit()}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 text-white font-bold text-xs shadow-xs hover:bg-violet-700 transition-colors cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-sage-600 text-white font-bold text-xs shadow-xs hover:bg-sage-700 transition-colors cursor-pointer disabled:opacity-50"
         >
           <Send className="w-3.5 h-3.5" />
           <span>{submitting ? 'Sending...' : 'Send Rating'}</span>

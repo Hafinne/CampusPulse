@@ -8,12 +8,12 @@ export default function Footer() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-violet-500 to-pink-500 flex items-center justify-center text-white">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-sage-500 to-peach-500 flex items-center justify-center text-white">
               <HeartPulse className="w-4 h-4" />
             </div>
             <div>
               <span className="text-base font-black text-white">
-                Campus<span className="text-violet-400">Pulse</span>
+                Campus<span className="text-sage-400">Pulse</span>
               </span>
               <span className="block text-[11px] text-slate-400">
                 Abdullah Gül University • GLB 300 Interdisciplinary Project

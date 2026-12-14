@@ -13,12 +13,12 @@ interface Particle {
 }
 
 const colors = [
-  '#8B5CF6', // Purple
-  '#EC4899', // Pink
+  '#8A9B83', // Purple
+  '#E9B9A5', // Pink
   '#F59E0B', // Amber
   '#10B981', // Emerald
   '#06B6D4', // Cyan
-  '#6366F1', // Indigo
+  '#71836A', // Indigo
 ];
 
 const shapes: ('circle' | 'square' | 'heart' | 'star')[] = ['circle', 'square', 'heart', 'star'];

@@ -25,7 +25,7 @@ export default function MoodSelector({ selectedMood, onSelect }: MoodSelectorPro
             className={`group relative flex flex-col items-center justify-center py-4 sm:py-5 px-1.5 rounded-2xl sm:rounded-3xl border-2 transition-all duration-200 text-center cursor-pointer min-h-[96px] active:scale-95 ${
               isSelected
                 ? `${config.bgLight} ${config.borderColor} shadow-md scale-105 ${config.ringColor} ring-2 ring-offset-2 ring-offset-white`
-                : 'bg-slate-50/70 border-slate-200/80 hover:border-violet-300 hover:bg-white'
+                : 'bg-slate-50/70 border-slate-200/80 hover:border-sage-300 hover:bg-white'
             }`}
           >
             <span className="text-3xl sm:text-5xl transition-transform group-hover:scale-110">

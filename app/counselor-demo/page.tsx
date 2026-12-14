@@ -366,9 +366,9 @@ export default function CounselorDemoPage() {
   if (!auth?.authenticated) {
     return (
       <div className="py-12 sm:py-20 px-4 max-w-sm mx-auto">
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-purple-100 shadow-lg space-y-5">
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-sage-100 shadow-lg space-y-5">
           <div className="space-y-2 text-center">
-            <div className="w-11 h-11 rounded-2xl bg-violet-100 text-violet-700 flex items-center justify-center mx-auto">
+            <div className="w-11 h-11 rounded-2xl bg-sage-100 text-sage-700 flex items-center justify-center mx-auto">
               <Lock className="w-5 h-5" />
             </div>
             <h1 className="text-xl font-black text-slate-900">Danışman Girişi</h1>
@@ -386,7 +386,7 @@ export default function CounselorDemoPage() {
               onChange={(e) => setPasscode(e.target.value)}
               placeholder="Erişim kodu"
               aria-label="Erişim kodu"
-              className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-mono focus:border-violet-500 focus:bg-white outline-none"
+              className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-mono focus:border-sage-500 focus:bg-white outline-none"
             />
             {loginError && <p className="text-xs font-semibold text-rose-700">{loginError}</p>}
             {TEST_TOOLS_ENABLED && auth?.storageMode === 'local-file' && (
@@ -397,7 +397,7 @@ export default function CounselorDemoPage() {
             <button
               type="submit"
               disabled={loginBusy}
-              className="w-full py-3 rounded-xl bg-violet-600 text-white font-bold hover:bg-violet-700 transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full py-3 rounded-xl bg-sage-600 text-white font-bold hover:bg-sage-700 transition-colors cursor-pointer disabled:opacity-50"
             >
               {loginBusy ? 'Kontrol ediliyor...' : 'Giriş yap'}
             </button>
@@ -435,7 +435,7 @@ export default function CounselorDemoPage() {
             <>
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-violet-700 bg-white px-2.5 py-1 rounded-lg border border-purple-100"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-sage-700 bg-white px-2.5 py-1 rounded-lg border border-sage-100"
               >
                 <ArrowLeft className="w-3 h-3" />
                 Öğrenci görünümü
@@ -480,7 +480,7 @@ export default function CounselorDemoPage() {
             type="button"
             onClick={() => setActiveTab(tab.key)}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-              activeTab === tab.key ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              activeTab === tab.key ? 'bg-sage-600 text-white' : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             <tab.icon className="w-4 h-4" />
@@ -612,7 +612,7 @@ export default function CounselorDemoPage() {
                             </span>
                           </div>
                           <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div className="h-full bg-violet-600" style={{ width: `${pct}%` }} />
+                            <div className="h-full bg-sage-600" style={{ width: `${pct}%` }} />
                           </div>
                         </div>
                       );
@@ -752,7 +752,7 @@ export default function CounselorDemoPage() {
                     onClick={() => setFilter(f.key)}
                     className={`px-2.5 py-1 rounded-lg cursor-pointer ${
                       filter === f.key
-                        ? 'bg-violet-600 text-white font-bold'
+                        ? 'bg-sage-600 text-white font-bold'
                         : 'text-slate-600 bg-white border border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -777,8 +777,8 @@ export default function CounselorDemoPage() {
                       }}
                       className={`w-full text-left p-3 rounded-xl border transition-colors cursor-pointer ${
                         selected?.id === req.id
-                          ? 'bg-violet-50 border-violet-400'
-                          : 'bg-white border-slate-200 hover:border-violet-200'
+                          ? 'bg-sage-50 border-sage-400'
+                          : 'bg-white border-slate-200 hover:border-sage-200'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -824,7 +824,7 @@ export default function CounselorDemoPage() {
                         >
                           {PRIORITY_TR[selected.priorityTier]}
                         </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sage-100 text-sage-800">
                           {triggerLabel(selected.triggerSource)}
                         </span>
                         <span
@@ -888,13 +888,13 @@ export default function CounselorDemoPage() {
                           onChange={(e) => setSlotInput(e.target.value)}
                           placeholder="Örn. Yarın 14:00, PDRM ofisi"
                           aria-label="Randevu saati"
-                          className="flex-1 p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:border-violet-500 focus:bg-white outline-none"
+                          className="flex-1 p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:border-sage-500 focus:bg-white outline-none"
                         />
                         <button
                           type="button"
                           disabled={updating || !slotInput.trim()}
                           onClick={() => void handleAssignSlot(selected)}
-                          className="px-4 py-2.5 rounded-xl bg-violet-600 text-white font-bold hover:bg-violet-700 cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                          className="px-4 py-2.5 rounded-xl bg-sage-600 text-white font-bold hover:bg-sage-700 cursor-pointer disabled:opacity-40 whitespace-nowrap"
                         >
                           {selected.scheduledSlot ? 'Randevuyu güncelle' : 'Randevu gönder'}
                         </button>

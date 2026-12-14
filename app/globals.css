@@ -1,31 +1,60 @@
-@import "tailwindcss";
 
+@import "tailwindcss";
+@theme {
+  --color-sage-50: #f4f6f2;
+  --color-sage-100: #e6ede3;
+  --color-sage-200: #d4dfcf;
+  --color-sage-300: #b8c8b0;
+  --color-sage-400: #9eaf95;
+  --color-sage-500: #8a9b83;
+  --color-sage-600: #71836a;
+  --color-sage-700: #596a53;
+  --color-sage-800: #43513f;
+  --color-sage-900: #34463b;
+
+  --color-peach-50: #fdf7f4;
+  --color-peach-100: #f9e9e1;
+  --color-peach-200: #f3d8cb;
+  --color-peach-300: #edc7b4;
+  --color-peach-400: #e9b9a5;
+  --color-peach-500: #dca18a;
+  --color-peach-600: #c7846b;
+  --color-peach-700: #a96953;
+  --color-peach-800: #895541;
+  --color-peach-900: #6e4436;
+}
 :root {
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-cream: #FAF8F5;
+  --color-sage: #8A9B83;
+  --color-sage-light: #E6EDE3;
+  --color-peach: #E9B9A5;
+  --color-dark-green: #34463B;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: #FAF8F5;
+  background-color: var(--color-cream);
   color: #1e293b;
   overflow-x: hidden;
 }
 
 /* Custom soft gradients & glow */
 .bg-warm-canvas {
-  background-color: #FAF8F5;
+  background-color: var(--color-cream);
 }
 
 .glow-purple {
-  box-shadow: 0 10px 30px -10px rgba(124, 58, 237, 0.25);
+  box-shadow: 0 10px 30px -10px rgba(138, 155, 131, 0.25);
 }
 
 .glow-coral {
-  box-shadow: 0 10px 30px -10px rgba(244, 63, 94, 0.25);
+  box-shadow: 0 10px 30px -10px rgba(233, 185, 165, 0.25);
 }
 
 .glow-card {
-  box-shadow: 0 4px 20px -2px rgba(139, 92, 246, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 4px 20px -2px rgba(138, 155, 131, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
 }
 
 /* Floating animation */

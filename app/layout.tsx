@@ -40,7 +40,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full antialiased scroll-smooth">
-      <body className="min-h-full flex flex-col bg-[#FAF8F5] text-slate-800 selection:bg-violet-200 selection:text-violet-900 font-sans pb-16 md:pb-0">
+      <body className="min-h-full flex flex-col bg-[#FAF8F5] text-slate-800 selection:bg-sage-200 selection:text-sage-900 font-sans pb-16 md:pb-0">
         <DemoBanner />
         <Navbar />
         <main className="flex-1">{children}</main>

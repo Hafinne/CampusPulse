@@ -73,9 +73,9 @@ export default function PwaManager() {
         <button
           type="button"
           onClick={handleInstall}
-          className="inline-flex items-center gap-1.5 font-bold hover:text-violet-300 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 font-bold hover:text-sage-300 transition-colors cursor-pointer"
         >
-          <Download className="w-4 h-4 text-violet-400" />
+          <Download className="w-4 h-4 text-sage-400" />
           <span>Install CampusPulse App</span>
         </button>
         <button

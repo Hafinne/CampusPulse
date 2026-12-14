@@ -26,7 +26,7 @@ export default function PeerSupportSelector({ value, onSelect }: PeerSupportSele
       key: 'yes',
       label: 'Yes, someone seemed isolated',
       subtitle: 'Logs a name-free SDG 16 signal',
-      icon: <Users className="w-5 h-5 text-purple-600" />,
+      icon: <Users className="w-5 h-5 text-sage-600" />,
     },
     {
       key: 'prefer-not-to-say',
@@ -48,8 +48,8 @@ export default function PeerSupportSelector({ value, onSelect }: PeerSupportSele
               onClick={() => onSelect(opt.key)}
               className={`flex items-center gap-3.5 text-left p-4 rounded-2xl border-2 transition-all cursor-pointer min-h-[64px] active:scale-[0.99] ${
                 isSelected
-                  ? 'bg-violet-50 border-violet-400 ring-2 ring-violet-200 shadow-sm'
-                  : 'bg-white border-slate-200 hover:border-violet-300'
+                  ? 'bg-sage-50 border-sage-400 ring-2 ring-sage-200 shadow-sm'
+                  : 'bg-white border-slate-200 hover:border-sage-300'
               }`}
             >
               <div className="p-2.5 rounded-xl bg-white shadow-xs border border-slate-100 shrink-0">
@@ -65,8 +65,8 @@ export default function PeerSupportSelector({ value, onSelect }: PeerSupportSele
       </div>
 
       {value === 'yes' && (
-        <div className="p-3.5 rounded-2xl bg-violet-50 border border-violet-200 text-xs text-violet-950 flex items-start gap-2.5 animate-pop-in">
-          <Sparkles className="w-4 h-4 text-violet-600 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-2xl bg-sage-50 border border-sage-200 text-xs text-sage-950 flex items-start gap-2.5 animate-pop-in">
+          <Sparkles className="w-4 h-4 text-sage-600 shrink-0 mt-0.5" />
           <span>
             <strong>Anonymous Peer Signal (SDG 16):</strong> Counselors see a name-free campus
             indicator — no classmate names or IDs are ever collected. A quick &quot;How are you?&quot;

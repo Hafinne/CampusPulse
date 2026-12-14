@@ -26,7 +26,7 @@ export default function ContactConsentFields({
   disabled?: boolean;
 }) {
   const inputClass =
-    'w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:border-violet-500 outline-none';
+    'w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:border-sage-500 outline-none';
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5 text-xs">
@@ -36,7 +36,7 @@ export default function ContactConsentFields({
           disabled={disabled}
           checked={value.consent}
           onChange={(e) => onChange({ ...value, consent: e.target.checked })}
-          className="mt-0.5 rounded border-violet-300 text-violet-600 focus:ring-violet-500"
+          className="mt-0.5 rounded border-sage-300 text-sage-600 focus:ring-sage-500"
         />
         <span>
           <strong className="text-slate-900">I allow a counselor to contact me directly</strong>
@@ -70,7 +70,7 @@ export default function ContactConsentFields({
             className={inputClass}
           />
           <p className="text-[11px] text-slate-500 flex items-start gap-1.5">
-            <PhoneCall className="w-3.5 h-3.5 text-violet-600 shrink-0 mt-px" />
+            <PhoneCall className="w-3.5 h-3.5 text-sage-600 shrink-0 mt-px" />
             <span>
               Only the counselor handling your request sees this. It is deleted automatically
               when the case is closed and never appears in research data.

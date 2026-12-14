@@ -37,12 +37,12 @@ export default function MoodTrendChart({ entries }: MoodTrendChartProps) {
     : null;
 
   return (
-    <div className="bg-white rounded-3xl p-6 sm:p-7 border border-purple-100 shadow-sm relative overflow-hidden">
+    <div className="bg-white rounded-3xl p-6 sm:p-7 border border-sage-100 shadow-sm relative overflow-hidden">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-6 border-b border-slate-100">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-violet-100 text-violet-700">
+            <div className="p-2 rounded-xl bg-sage-100 text-sage-700">
               <TrendingUp className="w-5 h-5" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 tracking-tight">
@@ -56,7 +56,7 @@ export default function MoodTrendChart({ entries }: MoodTrendChartProps) {
 
         <div className="flex items-center gap-2">
           {averageScore ? (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-violet-50 border border-violet-200 text-violet-800 text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-sage-50 border border-sage-200 text-sage-800 text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
               <span>Avg: {averageScore} / 5.0</span>
             </div>
@@ -113,7 +113,7 @@ export default function MoodTrendChart({ entries }: MoodTrendChartProps) {
                 <div className="text-center mt-2.5">
                   <p
                     className={`text-xs font-bold ${
-                      day.dayLabel === 'Today' ? 'text-violet-700' : 'text-slate-700'
+                      day.dayLabel === 'Today' ? 'text-sage-700' : 'text-slate-700'
                     }`}
                   >
                     {day.dayLabel}
@@ -142,7 +142,7 @@ export default function MoodTrendChart({ entries }: MoodTrendChartProps) {
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
             4 🙂 Good
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-50 text-violet-700">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sage-50 text-sage-700">
             5 🤩 Amazing
           </span>
         </div>
