@@ -19,6 +19,7 @@ import {
   restoreAnonymousSession,
   rotateAnonymousSession,
 } from '../lib/apiClient';
+import { useT } from '../lib/i18n';
 
 interface AnonymousIdentityModalProps {
   isOpen: boolean;
@@ -38,6 +39,7 @@ export default function AnonymousIdentityModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const t = useT();
 
   if (!isOpen || !session) return null;
 
@@ -50,7 +52,12 @@ export default function AnonymousIdentityModal({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError('Could not copy automatically. Please select and copy the code manually.');
+      setError(
+        t(
+          'Could not copy automatically. Please select and copy the code manually.',
+          'Otomatik kopyalanamadı. Lütfen kodu seçip elle kopyala.'
+        )
+      );
     }
   };
 
@@ -65,11 +72,17 @@ export default function AnonymousIdentityModal({
       setRestoreInput('');
       setSuccessMsg(
         result.existedBefore
-          ? `Session restored as ${result.session.pseudonym}! Your history is synced.`
-          : `New anonymous profile initialized for ${result.session.pseudonym}.`
+          ? t(
+              `Session restored as ${result.session.pseudonym}! Your history is synced.`,
+              `Oturum ${result.session.pseudonym} olarak geri yüklendi! Geçmişin eşitlendi.`
+            )
+          : t(
+              `New anonymous profile initialized for ${result.session.pseudonym}.`,
+              `${result.session.pseudonym} için yeni bir anonim profil oluşturuldu.`
+            )
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to restore recovery code.');
+      setError(err instanceof Error ? err.message : t('Unable to restore recovery code.', 'Kurtarma kodu geri yüklenemedi.'));
     } finally {
       setBusy(false);
     }
@@ -83,10 +96,13 @@ export default function AnonymousIdentityModal({
       const newSession = await rotateAnonymousSession();
       onSessionChanged(newSession);
       setSuccessMsg(
-        `Generated fresh anonymous identity (${newSession.pseudonym}). Save your new recovery code below.`
+        t(
+          `Generated fresh anonymous identity (${newSession.pseudonym}). Save your new recovery code below.`,
+          `Yeni bir anonim kimlik oluşturuldu (${newSession.pseudonym}). Aşağıdaki yeni kurtarma kodunu kaydet.`
+        )
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to create new identity.');
+      setError(err instanceof Error ? err.message : t('Unable to create new identity.', 'Yeni kimlik oluşturulamadı.'));
     } finally {
       setBusy(false);
     }
@@ -108,10 +124,13 @@ export default function AnonymousIdentityModal({
             </div>
             <div>
               <h2 id="anon-id-modal-title" className="text-lg font-black">
-                Anonymous Token &amp; Recovery Code
+                {t('Anonymous ID & Recovery Code', 'Anonim kimlik ve kurtarma kodu')}
               </h2>
               <p className="text-xs text-sage-100">
-                Zero names, emails, or student IDs — protected by salted HMAC-SHA256 UUIDs.
+                {t(
+                  'No names, emails, or student numbers — only a protected random ID.',
+                  'Ad, e-posta veya öğrenci numarası yok; yalnızca korunan rastgele bir kimlik.'
+                )}
               </p>
             </div>
           </div>
@@ -119,7 +138,7 @@ export default function AnonymousIdentityModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t('Close', 'Kapat')}
             className="p-1.5 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -133,7 +152,7 @@ export default function AnonymousIdentityModal({
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="font-bold text-sage-950 flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-sage-600" />
-                <span>Active Pseudonym:</span>
+                <span>{t('Active Pseudonym:', 'Aktif takma ad:')}</span>
                 <span className="font-mono text-sage-700">{session.pseudonym}</span>
               </span>
               <span
@@ -145,20 +164,20 @@ export default function AnonymousIdentityModal({
               >
                 <Database className="w-3 h-3" />
                 <span>
-                  {session.storageMode === 'supabase' ? 'Supabase Cloud' : 'Local Server DB'}
+                  {session.storageMode === 'supabase' ? t('Cloud', 'Bulut') : t('Local DB', 'Yerel veritabanı')}
                 </span>
               </span>
             </div>
 
             <div className="text-[11px] text-slate-600 font-mono break-all bg-white/80 px-2.5 py-1.5 rounded-xl border border-sage-100">
-              Salted UUID: {session.studentId}
+              {t('Anonymous ID', 'Anonim kimlik')}: {session.studentId}
             </div>
           </div>
 
           {/* Recovery Code Box */}
           <div className="space-y-2">
             <label className="block font-bold text-slate-800">
-              Your Private Cross-Device Recovery Code
+              {t('Your Private Cross-Device Recovery Code', 'Cihazlar arası özel kurtarma kodun')}
             </label>
             {recoveryCode ? (
               <div className="flex items-center gap-2">
@@ -171,21 +190,24 @@ export default function AnonymousIdentityModal({
                   className="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-xl bg-sage-600 text-white font-bold hover:bg-sage-700 transition-colors cursor-pointer shrink-0"
                 >
                   {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  <span>{copied ? 'Copied' : 'Copy'}</span>
+                  <span>{copied ? t('Copied', 'Kopyalandı') : t('Copy', 'Kopyala')}</span>
                 </button>
               </div>
             ) : (
               <p className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
-                Your session is active via an HTTP-only signed cookie. Because raw recovery codes are
-                never stored in the database, generate a fresh code below if you didn&apos;t save your
-                original one.
+                {t(
+                  "Your session is active on this device. Recovery codes are never stored in plain form, so if you didn't save your original code, you can start a fresh ID below.",
+                  'Oturumun bu cihazda açık. Kurtarma kodları açık hâliyle hiçbir yerde saklanmaz; ilk kodunu kaydetmediysen aşağıdan yeni bir kimlik başlatabilirsin.'
+                )}
               </p>
             )}
             <p className="text-[11px] text-slate-500 flex items-start gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
               <span>
-                Save this code if you want to continue your 2-week pilot check-ins from another phone
-                or browser. The database only stores its salted cryptographic hash.
+                {t(
+                  'Save this code if you want to continue your 2-week pilot check-ins from another phone or browser. Only a protected hash of it is stored.',
+                  '2 haftalık pilot kayıtlarına başka bir telefondan veya tarayıcıdan devam etmek istersen bu kodu kaydet. Yalnızca korunan bir özeti saklanır.'
+                )}
               </span>
             </p>
           </div>
@@ -210,7 +232,7 @@ export default function AnonymousIdentityModal({
           >
             <label className="block font-bold text-slate-800 flex items-center gap-1.5">
               <ArrowRightLeft className="w-3.5 h-3.5 text-sage-600" />
-              <span>Continue From Another Device (Restore Code)</span>
+              <span>{t('Continue From Another Device (Restore Code)', 'Başka bir cihazdan devam et (kodu geri yükle)')}</span>
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
@@ -225,7 +247,7 @@ export default function AnonymousIdentityModal({
                 disabled={busy || !restoreInput.trim()}
                 className="px-4 py-2.5 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 disabled:opacity-50 transition-colors cursor-pointer"
               >
-                {busy ? 'Restoring...' : 'Restore Session'}
+                {busy ? t('Restoring...', 'Geri yükleniyor...') : t('Restore Session', 'Oturumu geri yükle')}
               </button>
             </div>
           </form>
@@ -239,7 +261,7 @@ export default function AnonymousIdentityModal({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Start Fresh Anonymous ID</span>
+              <span>{t('Start Fresh Anonymous ID', 'Yeni anonim kimlikle başla')}</span>
             </button>
 
             <button
@@ -247,7 +269,7 @@ export default function AnonymousIdentityModal({
               onClick={onClose}
               className="px-4 py-2 rounded-xl bg-sage-100 text-sage-800 font-bold hover:bg-sage-200 transition-colors cursor-pointer"
             >
-              Done
+              {t('Done', 'Tamam')}
             </button>
           </div>
         </div>

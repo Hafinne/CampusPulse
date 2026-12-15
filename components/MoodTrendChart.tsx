@@ -3,22 +3,37 @@
 import React from 'react';
 import { CheckInEntry, MOOD_CONFIGS, MoodLevel } from '../lib/types';
 import { Sparkles, Calendar, TrendingUp } from 'lucide-react';
+import { locale, moodLabel, useLang, useT } from '../lib/i18n';
 
 interface MoodTrendChartProps {
   entries: CheckInEntry[];
 }
 
 export default function MoodTrendChart({ entries }: MoodTrendChartProps) {
+  const lang = useLang();
+  const t = useT();
   // Generate the last 7 days window
-  const days: { dateStr: string; dayLabel: string; shortDate: string; entry?: CheckInEntry }[] = [];
+  const days: {
+    dateStr: string;
+    dayLabel: string;
+    shortDate: string;
+    dayOfMonth: number;
+    isToday: boolean;
+    entry?: CheckInEntry;
+  }[] = [];
   const now = new Date();
 
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(now.getDate() - i);
     const dateStr = d.toISOString().split('T')[0];
-    const dayLabel = i === 0 ? 'Today' : i === 1 ? 'Yest.' : d.toLocaleDateString('en-US', { weekday: 'short' });
-    const shortDate = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const dayLabel =
+      i === 0
+        ? t('Today', 'Bugün')
+        : i === 1
+        ? t('Yest.', 'Dün')
+        : d.toLocaleDateString(locale(lang), { weekday: 'short' });
+    const shortDate = d.toLocaleDateString(locale(lang), { month: 'short', day: 'numeric' });
 
     // Find the latest check-in on this date if any
     const match = entries.find((e) => e.date === dateStr);
@@ -26,6 +41,8 @@ export default function MoodTrendChart({ entries }: MoodTrendChartProps) {
       dateStr,
       dayLabel,
       shortDate,
+      dayOfMonth: d.getDate(),
+      isToday: i === 0,
       entry: match,
     });
   }
@@ -46,11 +63,14 @@ export default function MoodTrendChart({ entries }: MoodTrendChartProps) {
               <TrendingUp className="w-5 h-5" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 tracking-tight">
-              7-Day Energy & Mood Rhythm
+              {t('7-Day Energy & Mood Rhythm', '7 günlük enerji ve ruh hali ritmi')}
             </h3>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Visual record of your daily voluntary self-reflections over the past week.
+            {t(
+              'Visual record of your daily voluntary self-reflections over the past week.',
+              'Son bir haftadaki günlük kayıtlarının görsel özeti.'
+            )}
           </p>
         </div>
 
@@ -58,10 +78,10 @@ export default function MoodTrendChart({ entries }: MoodTrendChartProps) {
           {averageScore ? (
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-sage-50 border border-sage-200 text-sage-800 text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span>Avg: {averageScore} / 5.0</span>
+              <span>{t('Avg', 'Ort.')}: {averageScore} / 5.0</span>
             </div>
           ) : (
-            <span className="text-xs text-slate-400">No recent data</span>
+            <span className="text-xs text-slate-400">{t('No recent data', 'Yakın tarihli veri yok')}</span>
           )}
         </div>
       </div>
@@ -83,7 +103,7 @@ export default function MoodTrendChart({ entries }: MoodTrendChartProps) {
                 {hasData && day.entry && (
                   <div className="absolute -top-12 z-30 hidden group-hover:flex flex-col items-center bg-slate-900 text-white text-[11px] font-semibold py-1 px-2.5 rounded-lg shadow-xl whitespace-nowrap animate-pop-in">
                     <span>
-                      {day.entry.moodEmoji} Level {day.entry.mood}: {day.entry.moodLabel}
+                      {day.entry.moodEmoji} {t('Level', 'Seviye')} {day.entry.mood}: {moodLabel(day.entry.mood, lang)}
                     </span>
                     <span className="text-[10px] text-slate-400 font-normal">{day.shortDate}</span>
                     <div className="w-2 h-2 bg-slate-900 rotate-45 -mb-1 mt-0.5" />
@@ -113,12 +133,12 @@ export default function MoodTrendChart({ entries }: MoodTrendChartProps) {
                 <div className="text-center mt-2.5">
                   <p
                     className={`text-xs font-bold ${
-                      day.dayLabel === 'Today' ? 'text-sage-700' : 'text-slate-700'
+                      day.isToday ? 'text-sage-700' : 'text-slate-700'
                     }`}
                   >
                     {day.dayLabel}
                   </p>
-                  <p className="text-[10px] text-slate-400">{day.shortDate.split(' ')[1]}</p>
+                  <p className="text-[10px] text-slate-400">{day.dayOfMonth}</p>
                 </div>
               </div>
             );
@@ -129,27 +149,27 @@ export default function MoodTrendChart({ entries }: MoodTrendChartProps) {
       {/* Mood Legend */}
       <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="font-semibold text-slate-600 mr-1">Scale:</span>
+          <span className="font-semibold text-slate-600 mr-1">{t('Scale:', 'Ölçek:')}</span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 text-rose-700">
-            1 😫 Very Low
+            1 😫 {moodLabel(1, lang)}
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">
-            2 🙁 Low
+            2 🙁 {moodLabel(2, lang)}
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-700">
-            3 😐 Okay
+            3 😐 {moodLabel(3, lang)}
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
-            4 🙂 Good
+            4 🙂 {moodLabel(4, lang)}
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sage-50 text-sage-700">
-            5 🤩 Amazing
+            5 🤩 {moodLabel(5, lang)}
           </span>
         </div>
 
         <div className="flex items-center gap-1 text-[11px] text-slate-400">
           <Calendar className="w-3.5 h-3.5" />
-          <span>Past 7 days window</span>
+          <span>{t('Past 7 days window', 'Son 7 gün')}</span>
         </div>
       </div>
     </div>

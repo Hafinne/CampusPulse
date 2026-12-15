@@ -3,6 +3,7 @@
 import React from 'react';
 import { PeerObservation } from '../lib/types';
 import { Users, HeartHandshake, EyeOff, Sparkles } from 'lucide-react';
+import { useT } from '../lib/i18n';
 
 interface PeerSupportSelectorProps {
   value: PeerObservation | null;
@@ -10,6 +11,7 @@ interface PeerSupportSelectorProps {
 }
 
 export default function PeerSupportSelector({ value, onSelect }: PeerSupportSelectorProps) {
+  const t = useT();
   const options: {
     key: PeerObservation;
     label: string;
@@ -18,20 +20,20 @@ export default function PeerSupportSelector({ value, onSelect }: PeerSupportSele
   }[] = [
     {
       key: 'no',
-      label: 'No, everyone seemed okay',
-      subtitle: 'Nothing unusual noticed',
+      label: t('No, everyone seemed okay', 'Hayır, herkes iyi görünüyordu'),
+      subtitle: t('Nothing unusual noticed', 'Olağan dışı bir şey fark etmedim'),
       icon: <HeartHandshake className="w-5 h-5 text-emerald-600" />,
     },
     {
       key: 'yes',
-      label: 'Yes, someone seemed isolated',
-      subtitle: 'Logs a name-free SDG 16 signal',
+      label: t('Yes, someone seemed isolated', 'Evet, biri yalnız görünüyordu'),
+      subtitle: t('Logs a name-free signal', 'İsimsiz bir sinyal olarak kaydedilir'),
       icon: <Users className="w-5 h-5 text-sage-600" />,
     },
     {
       key: 'prefer-not-to-say',
-      label: 'Skip / Prefer not to say',
-      subtitle: 'Focus on personal check-in',
+      label: t('Skip / Prefer not to say', 'Geç / Belirtmek istemiyorum'),
+      subtitle: t('Focus on personal check-in', 'Kendi kaydıma odaklanayım'),
       icon: <EyeOff className="w-5 h-5 text-slate-400" />,
     },
   ];
@@ -68,9 +70,11 @@ export default function PeerSupportSelector({ value, onSelect }: PeerSupportSele
         <div className="p-3.5 rounded-2xl bg-sage-50 border border-sage-200 text-xs text-sage-950 flex items-start gap-2.5 animate-pop-in">
           <Sparkles className="w-4 h-4 text-sage-600 shrink-0 mt-0.5" />
           <span>
-            <strong>Anonymous Peer Signal (SDG 16):</strong> Counselors see a name-free campus
-            indicator — no classmate names or IDs are ever collected. A quick &quot;How are you?&quot;
-            or coffee invite also helps.
+            <strong>{t('Anonymous Peer Signal:', 'Anonim arkadaş sinyali:')}</strong>{' '}
+            {t(
+              'Counselors see a name-free campus indicator — no classmate names or IDs are ever collected. A quick "How are you?" or coffee invite also helps.',
+              'Danışmanlar yalnızca isimsiz bir kampüs göstergesi görür; arkadaşının adı veya kimliği asla toplanmaz. Kısa bir "Nasılsın?" ya da bir kahve daveti de iyi gelir.'
+            )}
           </span>
         </div>
       )}

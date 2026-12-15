@@ -1,8 +1,12 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import { WifiOff, PhoneCall, RefreshCw } from 'lucide-react';
+import { useT } from '../../lib/i18n';
 
 export default function OfflinePage() {
+  const t = useT();
   return (
     <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full bg-white rounded-3xl p-6 sm:p-8 border border-sage-100 shadow-lg text-center space-y-5">
@@ -11,9 +15,12 @@ export default function OfflinePage() {
         </div>
 
         <div className="space-y-1.5">
-          <h1 className="text-2xl font-black text-slate-900">You&apos;re offline</h1>
+          <h1 className="text-2xl font-black text-slate-900">{t("You're offline", 'İnternet bağlantın yok')}</h1>
           <p className="text-sm text-slate-500">
-            Reconnect to submit your daily check-in. Emergency helplines still work by phone anytime.
+            {t(
+              'Reconnect to submit your daily check-in. Emergency helplines still work by phone anytime.',
+              'Günlük kaydını göndermek için yeniden bağlan. Acil yardım hatları telefonla her zaman çalışır.'
+            )}
           </p>
         </div>
 
@@ -25,7 +32,7 @@ export default function OfflinePage() {
             <span className="font-bold text-rose-700 flex items-center gap-1">
               <PhoneCall className="w-3.5 h-3.5" /> 112
             </span>
-            <span className="text-slate-600 block mt-0.5">Emergency (24/7)</span>
+            <span className="text-slate-600 block mt-0.5">{t('Emergency (24/7)', 'Acil durum (7/24)')}</span>
           </a>
           <a
             href="tel:183"
@@ -34,7 +41,7 @@ export default function OfflinePage() {
             <span className="font-bold text-sage-700 flex items-center gap-1">
               <PhoneCall className="w-3.5 h-3.5" /> Alo 183
             </span>
-            <span className="text-slate-600 block mt-0.5">Social Support (TR)</span>
+            <span className="text-slate-600 block mt-0.5">{t('Social Support (TR)', 'Sosyal destek (TR)')}</span>
           </a>
         </div>
 
@@ -43,7 +50,7 @@ export default function OfflinePage() {
           className="inline-flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-sage-600 text-white font-bold text-sm hover:bg-sage-700 transition-colors"
         >
           <RefreshCw className="w-4 h-4" />
-          <span>Try Again</span>
+          <span>{t('Try Again', 'Tekrar dene')}</span>
         </Link>
       </div>
     </div>

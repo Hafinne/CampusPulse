@@ -4,15 +4,18 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { HeartPulse, Sparkles, Menu, X, BarChart2, LifeBuoy, CheckCircle2 } from 'lucide-react';
+import LanguageToggle from './LanguageToggle';
+import { useT } from '../lib/i18n';
 
 export default function Navbar() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const t = useT();
 
   const navLinks = [
-    { href: '/check-in', label: 'Check-in', icon: <CheckCircle2 className="w-4 h-4 text-sage-500" /> },
-    { href: '/dashboard', label: 'My Progress', icon: <BarChart2 className="w-4 h-4 text-sky-500" /> },
-    { href: '/support', label: 'Get Support', icon: <LifeBuoy className="w-4 h-4 text-rose-500" /> },
+    { href: '/check-in', label: t('Check-in', 'Kayıt'), icon: <CheckCircle2 className="w-4 h-4 text-sage-500" /> },
+    { href: '/dashboard', label: t('My Progress', 'Gelişimim'), icon: <BarChart2 className="w-4 h-4 text-sky-500" /> },
+    { href: '/support', label: t('Get Support', 'Destek Al'), icon: <LifeBuoy className="w-4 h-4 text-rose-500" /> },
   ];
 
   const isActive = (path: string) => {
@@ -59,23 +62,25 @@ export default function Navbar() {
           </nav>
 
           {/* Desktop Quick CTA */}
-          <div className="hidden md:flex items-center">
+          <div className="hidden md:flex items-center gap-2.5">
+            <LanguageToggle />
             <Link
               href="/check-in"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-sage-600 to-sage-600 text-white font-bold text-xs shadow-sm hover:shadow-md transition-all"
             >
               <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
-              <span>15s Check-in</span>
+              <span>{t('15s Check-in', '15 sn\'lik kayıt')}</span>
             </Link>
           </div>
 
           {/* Mobile Secondary Menu (About / Counselor Portal) */}
-          <div className="flex md:hidden items-center">
+          <div className="flex md:hidden items-center gap-2">
+            <LanguageToggle />
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 rounded-xl bg-white border border-sage-100 text-slate-700"
-              aria-label="More menu"
+              aria-label={t('More menu', 'Diğer menü')}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -90,14 +95,14 @@ export default function Navbar() {
             onClick={() => setMobileMenuOpen(false)}
             className="text-slate-600 hover:text-sage-700 py-1.5"
           >
-            About &amp; Team (AGU)
+            {t('About & Team (AGU)', 'Hakkında ve Ekip (AGÜ)')}
           </Link>
           <Link
             href="/counselor-demo"
             onClick={() => setMobileMenuOpen(false)}
             className="text-sage-700 font-bold py-1.5"
           >
-            Counselor Portal ↗
+            {t('Counselor Portal ↗', 'Danışman Paneli ↗')}
           </Link>
         </div>
       )}

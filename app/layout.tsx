@@ -39,7 +39,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased scroll-smooth">
+    <html lang="tr" className="h-full antialiased scroll-smooth">
       <body className="min-h-full flex flex-col bg-[#FAF8F5] text-slate-800 selection:bg-sage-200 selection:text-sage-900 font-sans pb-16 md:pb-0">
         <DemoBanner />
         <Navbar />

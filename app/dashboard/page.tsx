@@ -35,19 +35,29 @@ import { evaluateTier1Status } from '../../lib/triage';
 import {
   CheckInEntry,
   CounselorRequest,
-  MOOD_CONFIGS,
   MoodLevel,
   StudentSessionInfo,
   Tier1Evaluation,
 } from '../../lib/types';
 import { parseContactConsent } from '../../lib/contact';
 import { TEST_TOOLS_ENABLED } from '../../lib/featureFlags';
+import {
+  dayLabel,
+  localizeError,
+  moodLabel,
+  requestStatusLabel,
+  storedText,
+  useLang,
+  useT,
+} from '../../lib/i18n';
 import ContactConsentFields, {
   EMPTY_CONTACT_CONSENT,
   type ContactConsentValue,
 } from '../../components/ContactConsentFields';
 
 export default function DashboardPage() {
+  const lang = useLang();
+  const t = useT();
   const [entries, setEntries] = useState<CheckInEntry[]>([]);
   const [tier1Eval, setTier1Eval] = useState<Tier1Evaluation | null>(null);
   const [session, setSession] = useState<StudentSessionInfo | null>(null);
@@ -82,7 +92,7 @@ export default function DashboardPage() {
       setErrorBanner(null);
     } catch (err) {
       setErrorBanner(
-        err instanceof Error ? err.message : 'Unable to sync your anonymous session.'
+        err instanceof Error ? err.message : localizeError('Unable to sync your anonymous session.')
       );
     } finally {
       setLoading(false);
@@ -106,7 +116,7 @@ export default function DashboardPage() {
       } catch (err) {
         if (cancelled) return;
         setErrorBanner(
-          err instanceof Error ? err.message : 'Unable to sync your anonymous session.'
+          err instanceof Error ? err.message : localizeError('Unable to sync your anonymous session.')
         );
       } finally {
         if (!cancelled) setLoading(false);
@@ -128,7 +138,7 @@ export default function DashboardPage() {
         return next;
       });
     } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : 'Failed to delete entry.');
+      setErrorBanner(err instanceof Error ? err.message : t('Failed to delete entry.', 'Kayıt silinemedi.'));
     } finally {
       setBusyAction(false);
     }
@@ -155,7 +165,10 @@ export default function DashboardPage() {
   const handleClear = async () => {
     if (
       !window.confirm(
-        'Permanently delete all of your check-in history? This cannot be undone.'
+        t(
+          'Permanently delete all of your check-in history? This cannot be undone.',
+          'Tüm kayıt geçmişin kalıcı olarak silinsin mi? Bu işlem geri alınamaz.'
+        )
       )
     ) {
       return;
@@ -167,7 +180,7 @@ export default function DashboardPage() {
       setEntries([]);
       setTier1Eval(evaluateTier1Status([]));
     } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : 'Failed to clear history.');
+      setErrorBanner(err instanceof Error ? err.message : t('Failed to clear history.', 'Geçmiş temizlenemedi.'));
     } finally {
       setBusyAction(false);
     }
@@ -212,7 +225,7 @@ export default function DashboardPage() {
     };
     const contactCheck = parseContactConsent(contactInput);
     if (contactCheck.error) {
-      setContactError(contactCheck.error);
+      setContactError(localizeError(contactCheck.error, lang));
       return;
     }
     setContactError(null);
@@ -234,7 +247,7 @@ export default function DashboardPage() {
       setContactConsent(EMPTY_CONTACT_CONSENT);
       setShowBookingForm(false);
     } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : 'Failed to submit request.');
+      setErrorBanner(err instanceof Error ? err.message : t('Failed to submit request.', 'Talep gönderilemedi.'));
     } finally {
       setBusyAction(false);
     }
@@ -267,8 +280,8 @@ export default function DashboardPage() {
           <Calendar className="w-4 h-4 text-sage-600" />
           <span className="font-black text-slate-900 text-sm">
             {bookingSource === 'voluntary'
-                ? 'Talk to a Campus Counselor'
-                : 'Schedule Voluntary Counselor Check-in'}
+              ? t('Talk to a Campus Counselor', 'Kampüs danışmanıyla konuş')
+              : t('Schedule Voluntary Counselor Check-in', 'Danışmanla görüşme talep et')}
           </span>
         </div>
         <button
@@ -283,52 +296,58 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
           <label className="block font-bold text-slate-700 mb-1">
-            What would you like to talk about?
+            {t('What would you like to talk about?', 'Ne hakkında konuşmak istersin?')}
           </label>
           <select
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 font-medium focus:border-sage-500 focus:bg-white outline-none"
           >
-            <option value="Academic Stress & Burnout">Academic Stress &amp; Burnout</option>
-            <option value="Feeling Isolated or Disconnected">
-              Feeling Isolated or Disconnected
-            </option>
-            <option value="Sleep & Energy Exhaustion">Sleep &amp; Energy Exhaustion</option>
-            <option value="General Well-Being Check-in">General Well-Being Check-in</option>
+            {[
+              'Academic Stress & Burnout',
+              'Feeling Isolated or Disconnected',
+              'Sleep & Energy Exhaustion',
+              'General Well-Being Check-in',
+            ].map((value) => (
+              <option key={value} value={value}>
+                {storedText(value, lang)}
+              </option>
+            ))}
           </select>
         </div>
 
         <div>
           <label className="block font-bold text-slate-700 mb-1">
-            Preferred Meeting Format
+            {t('Preferred Meeting Format', 'Tercih ettiğin görüşme şekli')}
           </label>
           <select
             value={preference}
             onChange={(e) => setPreference(e.target.value)}
             className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 font-medium focus:border-sage-500 focus:bg-white outline-none"
           >
-            <option value="Confidential 1-on-1 (Online)">
-              Confidential 1-on-1 (Online)
-            </option>
-            <option value="In-Person (AGU PDRM Office)">
-              In-Person (AGU PDRM Office)
-            </option>
-            <option value="Anonymous Async Text Chat">Anonymous Async Text Chat</option>
+            {[
+              'Confidential 1-on-1 (Online)',
+              'In-Person (AGU PDRM Office)',
+              'Anonymous Async Text Chat',
+            ].map((value) => (
+              <option key={value} value={value}>
+                {storedText(value, lang)}
+              </option>
+            ))}
           </select>
         </div>
       </div>
 
       <div>
         <label className="block font-bold text-slate-700 mb-1">
-          Brief Note (Optional)
+          {t('Brief Note (Optional)', 'Kısa not (isteğe bağlı)')}
         </label>
         <textarea
           rows={2}
           maxLength={200}
           value={studentNote}
           onChange={(e) => setStudentNote(e.target.value)}
-          placeholder="Optional context for your counselor..."
+          placeholder={t('Optional context for your counselor...', 'Danışmanın için isteğe bağlı kısa bilgi...')}
           className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-slate-800 focus:border-sage-500 focus:bg-white outline-none resize-none"
         />
       </div>
@@ -352,7 +371,13 @@ export default function DashboardPage() {
           <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           <span>
             {contactConsent.consent ? (
-              <>Sent as <strong>{pseudonym}</strong> + your contact details</>
+              lang === 'tr' ? (
+                <><strong>{pseudonym}</strong> ve iletişim bilgilerinle gönderilir</>
+              ) : (
+                <>Sent as <strong>{pseudonym}</strong> + your contact details</>
+              )
+            ) : lang === 'tr' ? (
+              <>Takma adınla (<strong>{pseudonym}</strong>) gönderilir</>
             ) : (
               <>Sent pseudonymously as <strong>{pseudonym}</strong></>
             )}
@@ -365,7 +390,7 @@ export default function DashboardPage() {
             onClick={() => setShowBookingForm(false)}
             className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
           >
-            Cancel
+            {t('Cancel', 'Vazgeç')}
           </button>
           <button
             type="submit"
@@ -373,7 +398,9 @@ export default function DashboardPage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-sage-600 to-sage-600 text-white font-bold shadow-xs hover:shadow-md transition-all cursor-pointer disabled:opacity-50"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>{busyAction ? 'Sending...' : 'Send Request to Counselor'}</span>
+            <span>
+              {busyAction ? t('Sending...', 'Gönderiliyor...') : t('Send Request to Counselor', 'Talebi danışmana gönder')}
+            </span>
           </button>
         </div>
       </div>
@@ -389,17 +416,17 @@ export default function DashboardPage() {
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              My Progress
+              {t('My Progress', 'Gelişimim')}
             </h1>
 
             <button
               type="button"
               onClick={() => setIdentityModalOpen(true)}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sage-50 border border-sage-200 text-[11px] font-mono font-bold text-sage-800 hover:bg-sage-100 transition-colors cursor-pointer"
-              title="Click to view your salted cryptographic UUID & cross-device recovery code"
+              title={t('View your anonymous ID & recovery code', 'Anonim kimliğini ve kurtarma kodunu gör')}
             >
               <KeyRound className="w-3 h-3 text-sage-600" />
-              <span>ID: {pseudonym}</span>
+              <span>{t('ID', 'Kimlik')}: {pseudonym}</span>
             </button>
 
             {session && (
@@ -411,12 +438,17 @@ export default function DashboardPage() {
                 }`}
               >
                 <Database className="w-3 h-3" />
-                <span>{session.storageMode === 'supabase' ? 'Supabase Cloud' : 'Local Server DB'}</span>
+                <span>
+                  {session.storageMode === 'supabase' ? t('Cloud', 'Bulut') : t('Local DB', 'Yerel veritabanı')}
+                </span>
               </span>
             )}
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Your 7-day well-being rhythm. Tap your ID badge for your recovery code.
+            {t(
+              'Your 7-day well-being rhythm. Tap your ID badge for your recovery code.',
+              '7 günlük iyi oluş ritmin. Kurtarma kodun için kimlik rozetine dokun.'
+            )}
           </p>
         </div>
 
@@ -427,7 +459,9 @@ export default function DashboardPage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sage-600 text-white font-bold text-xs shadow-sm hover:bg-sage-700 transition-colors"
           >
             <PlusCircle className="w-3.5 h-3.5" />
-            <span>{todayEntry ? 'Check In Again' : 'Check In Today'}</span>
+            <span>
+              {todayEntry ? t('Check In Again', 'Yeni kayıt ekle') : t('Check In Today', 'Bugünün kaydını yap')}
+            </span>
           </Link>
 
           {TEST_TOOLS_ENABLED && (
@@ -448,7 +482,7 @@ export default function DashboardPage() {
             disabled={loading}
             onClick={() => void loadDashboard()}
             className="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
-            title="Refresh from server"
+            title={t('Refresh', 'Yenile')}
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -463,7 +497,7 @@ export default function DashboardPage() {
             onClick={() => setErrorBanner(null)}
             className="text-rose-700 font-bold px-2 py-0.5 rounded-md cursor-pointer"
           >
-            Dismiss
+            {t('Dismiss', 'Kapat')}
           </button>
         </div>
       )}
@@ -483,20 +517,23 @@ export default function DashboardPage() {
 
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-              Today&apos;s Status
+              {t("Today's Status", 'Bugünkü durum')}
             </span>
             {loading ? (
-              <p className="text-sm text-slate-400 font-medium">Syncing your anonymous session...</p>
+              <p className="text-sm text-slate-400 font-medium">
+                {t('Syncing your anonymous session...', 'Anonim oturumun eşitleniyor...')}
+              </p>
             ) : todayEntry ? (
               <p className="text-sm font-bold text-slate-800">
-                Checked in at {todayEntry.time} —{' '}
+                {t(`Checked in at ${todayEntry.time}`, `Kaydın saat ${todayEntry.time}'de alındı`)} —{' '}
                 <span className="text-sage-700">
-                  {todayEntry.moodEmoji} {todayEntry.moodLabel} (Level {todayEntry.mood})
+                  {todayEntry.moodEmoji} {moodLabel(todayEntry.mood, lang)} ({t('Level', 'Seviye')}{' '}
+                  {todayEntry.mood})
                 </span>
               </p>
             ) : (
               <p className="text-sm font-bold text-slate-700">
-                You haven&apos;t checked in today yet.
+                {t("You haven't checked in today yet.", 'Bugün henüz kayıt yapmadın.')}
               </p>
             )}
           </div>
@@ -506,14 +543,14 @@ export default function DashboardPage() {
           {todayEntry ? (
             <span className="hidden sm:inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              Completed
+              {t('Completed', 'Tamamlandı')}
             </span>
           ) : (
             <Link
               href="/check-in"
               className="px-3.5 py-1.5 rounded-xl bg-sage-100 text-sage-800 font-bold text-xs hover:bg-sage-200 transition-colors whitespace-nowrap"
             >
-              Check in now →
+              {t('Check in now →', 'Şimdi kaydını yap →')}
             </Link>
           )}
         </div>
@@ -524,18 +561,27 @@ export default function DashboardPage() {
         <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 text-amber-950">
             <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>
-              <strong>Well-Being Trend:</strong> {effectiveTier1.consecutiveLowDays} of{' '}
-              {effectiveTier1.thresholdDays} consecutive low-mood days observed (weighted index{' '}
-              <strong>{effectiveTier1.averageTriageScore}/100</strong>). Voluntary support activates
-              at 4 consecutive days.
-            </span>
+            {lang === 'tr' ? (
+              <span>
+                <strong>İyi oluş eğilimi:</strong> {effectiveTier1.thresholdDays} günün{' '}
+                {effectiveTier1.consecutiveLowDays}&apos;inde üst üste düşük ruh hali görüldü (ağırlıklı
+                endeks <strong>{effectiveTier1.averageTriageScore}/100</strong>). Gönüllü destek önerisi
+                4 gün üst üste olunca açılır.
+              </span>
+            ) : (
+              <span>
+                <strong>Well-Being Trend:</strong> {effectiveTier1.consecutiveLowDays} of{' '}
+                {effectiveTier1.thresholdDays} consecutive low-mood days observed (weighted index{' '}
+                <strong>{effectiveTier1.averageTriageScore}/100</strong>). Voluntary support activates
+                at 4 consecutive days.
+              </span>
+            )}
           </div>
           <Link
             href="/support"
             className="text-amber-900 font-bold underline whitespace-nowrap"
           >
-            Self-care resources →
+            {t('Self-care resources →', 'Kendine iyi bakma kaynakları →')}
           </Link>
         </div>
       )}
@@ -545,27 +591,41 @@ export default function DashboardPage() {
         <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 rounded-3xl p-5 sm:p-6 shadow-sm animate-pop-in space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[11px] font-black uppercase tracking-wider bg-amber-200/90 text-amber-950 px-2.5 py-0.5 rounded-full">
-              Tier 1 Soft-Nudge • {effectiveTier1.consecutiveLowDays} Consecutive Calendar Days (Avg Index {effectiveTier1.averageTriageScore}/100)
+              {t(
+                `${effectiveTier1.consecutiveLowDays} consecutive days • Avg index ${effectiveTier1.averageTriageScore}/100`,
+                `Üst üste ${effectiveTier1.consecutiveLowDays} gün • Ortalama endeks ${effectiveTier1.averageTriageScore}/100`
+              )}
             </span>
             <span className="text-[11px] font-mono font-bold text-amber-900 bg-white/70 px-2.5 py-0.5 rounded-full border border-amber-200">
-              Pseudonym: {pseudonym}
+              {t('Pseudonym', 'Takma ad')}: {pseudonym}
             </span>
           </div>
 
           <div className="space-y-1">
             <h3 className="text-base font-black text-amber-950 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-600" />
-              Want to talk with a campus counselor?
+              {t('Want to talk with a campus counselor?', 'Bir kampüs danışmanıyla konuşmak ister misin?')}
             </h3>
-            <p className="text-xs text-slate-700">
-              Your last {effectiveTier1.consecutiveLowDays} days have been lower than usual. You can
-              request a confidential chat under <strong className="font-mono">{pseudonym}</strong>.
-            </p>
+            {lang === 'tr' ? (
+              <p className="text-xs text-slate-700">
+                Son {effectiveTier1.consecutiveLowDays} gündür her zamankinden daha kötü hissediyorsun.{' '}
+                <strong className="font-mono">{pseudonym}</strong> takma adıyla gizli bir görüşme talep
+                edebilirsin.
+              </p>
+            ) : (
+              <p className="text-xs text-slate-700">
+                Your last {effectiveTier1.consecutiveLowDays} days have been lower than usual. You can
+                request a confidential chat under <strong className="font-mono">{pseudonym}</strong>.
+              </p>
+            )}
           </div>
 
           {hasOpenRequest ? (
             <p className="text-xs font-semibold text-amber-950">
-              Your request has been sent. You can follow its status below.
+              {t(
+                'Your request has been sent. You can follow its status below.',
+                'Talebin gönderildi. Durumunu aşağıdan takip edebilirsin.'
+              )}
             </p>
           ) : !showBookingForm ? (
             <div className="pt-1 flex flex-wrap items-center gap-2.5">
@@ -575,7 +635,7 @@ export default function DashboardPage() {
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sage-600 text-white font-bold text-xs hover:bg-sage-700 shadow-sm transition-all cursor-pointer"
               >
                 <MessageSquareHeart className="w-4 h-4 text-peach-200" />
-                <span>Request Counselor Chat</span>
+                <span>{t('Request Counselor Chat', 'Danışmanla görüşme iste')}</span>
               </button>
 
               <Link
@@ -583,7 +643,7 @@ export default function DashboardPage() {
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-amber-300 text-amber-900 font-bold text-xs hover:bg-amber-100/60 transition-colors"
               >
                 <LifeBuoy className="w-3.5 h-3.5 text-amber-600" />
-                <span>Support &amp; Helplines</span>
+                <span>{t('Support & Helplines', 'Destek ve yardım hatları')}</span>
               </Link>
             </div>
           ) : (
@@ -600,14 +660,16 @@ export default function DashboardPage() {
           bookingForm
         ) : (
           <div className="bg-white border border-sage-100 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-xs">
-            <span className="text-slate-700">Want to talk to a counselor?</span>
+            <span className="text-slate-700">
+              {t('Want to talk to a counselor?', 'Bir danışmanla konuşmak ister misin?')}
+            </span>
             <button
               type="button"
               onClick={() => handleOpenBooking('voluntary')}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sage-600 text-white font-bold hover:bg-sage-700 transition-colors cursor-pointer whitespace-nowrap"
             >
               <MessageSquareHeart className="w-3.5 h-3.5 text-peach-200" />
-              <span>Request a chat</span>
+              <span>{t('Request a chat', 'Görüşme iste')}</span>
             </button>
           </div>
         ))}
@@ -622,10 +684,18 @@ export default function DashboardPage() {
               </div>
               <div>
                 <h3 className="text-sm sm:text-base font-black text-slate-900">
-                  My Anonymous Support Requests ({myRequests.length})
+                  {t('My Anonymous Support Requests', 'Anonim destek taleplerim')} ({myRequests.length})
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Synced with the Counselor Triage Desk under <strong>{pseudonym}</strong>
+                  {lang === 'tr' ? (
+                    <>
+                      Danışman paneline <strong>{pseudonym}</strong> takma adıyla iletildi
+                    </>
+                  ) : (
+                    <>
+                      Synced with the Counselor Triage Desk under <strong>{pseudonym}</strong>
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -634,7 +704,7 @@ export default function DashboardPage() {
               href="/counselor-demo"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sage-50 border border-sage-200 text-sage-800 font-bold text-xs hover:bg-sage-100 transition-colors"
             >
-              <span>Counselor Portal</span>
+              <span>{t('Counselor Portal', 'Danışman Paneli')}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -643,8 +713,11 @@ export default function DashboardPage() {
             <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>
-                <strong>Request saved!</strong> On-duty counselors can now review and schedule your
-                slot under {pseudonym}.
+                <strong>{t('Request saved!', 'Talep kaydedildi!')}</strong>{' '}
+                {t(
+                  `On-duty counselors can now review and schedule your slot under ${pseudonym}.`,
+                  `Nöbetçi danışmanlar talebini ${pseudonym} takma adıyla görüp sana bir zaman planlayabilir.`
+                )}
               </span>
             </div>
           )}
@@ -658,13 +731,15 @@ export default function DashboardPage() {
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-mono font-bold text-sage-700">{req.pseudonym}</span>
-                    <span className="font-bold text-slate-900">{req.topic}</span>
-                    <span className="text-slate-400 text-[11px]">• {req.preference}</span>
+                    <span className="font-bold text-slate-900">{storedText(req.topic, lang)}</span>
+                    <span className="text-slate-400 text-[11px]">• {storedText(req.preference, lang)}</span>
                   </div>
-                  <p className="text-slate-600 italic">&quot;{req.studentNote}&quot;</p>
+                  {req.studentNote && (
+                    <p className="text-slate-600 italic">&quot;{storedText(req.studentNote, lang)}&quot;</p>
+                  )}
                   {req.scheduledSlot && (
                     <p className="text-sky-800 font-bold text-[11px] pt-0.5">
-                      📅 Counselor Assigned Slot: {req.scheduledSlot}
+                      📅 {t('Scheduled time', 'Planlanan zaman')}: {req.scheduledSlot}
                     </p>
                   )}
                 </div>
@@ -679,7 +754,7 @@ export default function DashboardPage() {
                         : 'bg-emerald-100 text-emerald-800'
                     }`}
                   >
-                    {req.status}
+                    {requestStatusLabel(req.status, lang)}
                   </span>
                 </div>
               </div>
@@ -694,7 +769,7 @@ export default function DashboardPage() {
       {/* RECENT CHECK-IN ENTRIES */}
       <div className="bg-white rounded-3xl p-5 sm:p-6 border border-sage-100 shadow-xs space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <h3 className="text-base font-bold text-slate-900">Previous Check-ins</h3>
+          <h3 className="text-base font-bold text-slate-900">{t('Previous Check-ins', 'Önceki kayıtlar')}</h3>
           {entries.length > 0 && (
             <button
               type="button"
@@ -703,21 +778,25 @@ export default function DashboardPage() {
               className="text-xs text-slate-400 hover:text-rose-600 flex items-center gap-1 transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear My History</span>
+              <span>{t('Clear My History', 'Geçmişimi temizle')}</span>
             </button>
           )}
         </div>
 
         {loading ? (
-          <p className="text-center py-8 text-xs text-slate-400">Loading check-in history...</p>
+          <p className="text-center py-8 text-xs text-slate-400">
+            {t('Loading check-in history...', 'Kayıt geçmişi yükleniyor...')}
+          </p>
         ) : entries.length === 0 ? (
           <p className="text-center py-8 text-xs text-slate-400">
-            No check-in entries yet. Complete a check-in to see your 7-day energy rhythm!
+            {t(
+              'No check-in entries yet. Complete a check-in to see your 7-day energy rhythm!',
+              'Henüz kayıt yok. 7 günlük ritmini görmek için ilk kaydını yap!'
+            )}
           </p>
         ) : (
           <div className="space-y-2.5">
             {entries.slice(0, 10).map((item) => {
-              const config = MOOD_CONFIGS[item.mood as MoodLevel] || MOOD_CONFIGS[3];
               return (
                 <div
                   key={item.id}
@@ -728,14 +807,15 @@ export default function DashboardPage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <strong className="text-slate-800 text-xs">
-                          {config.label} (Level {item.mood})
+                          {moodLabel(item.mood, lang)} ({t('Level', 'Seviye')} {item.mood})
                         </strong>
                         <span className="text-slate-400 text-[11px]">
-                          {item.displayDate} at {item.time}
+                          {dayLabel(item.date, lang)} {t('at', '•')} {item.time}
                         </span>
                         {typeof item.completionSeconds === 'number' && (
                           <span className="text-[10px] font-mono bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded-md border border-emerald-200">
-                            {item.completionSeconds}s
+                            {item.completionSeconds}
+                            {t('s', ' sn')}
                           </span>
                         )}
                       </div>
@@ -752,7 +832,7 @@ export default function DashboardPage() {
                     disabled={busyAction}
                     onClick={() => handleDelete(item.id)}
                     className="text-slate-300 hover:text-rose-500 p-1.5 rounded-lg transition-colors shrink-0 cursor-pointer"
-                    title="Delete entry"
+                    title={t('Delete entry', 'Kaydı sil')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -766,7 +846,12 @@ export default function DashboardPage() {
       {/* Non-diagnostic disclaimer */}
       <div className="text-center text-[11px] text-slate-400 flex items-center justify-center gap-1">
         <HelpCircle className="w-3.5 h-3.5 text-slate-300" />
-        <span>For personal self-reflection only. Not a medical or diagnostic score.</span>
+        <span>
+          {t(
+            'For personal self-reflection only. Not a medical or diagnostic score.',
+            'Yalnızca kişisel farkındalık içindir. Tıbbi veya teşhis amaçlı bir puan değildir.'
+          )}
+        </span>
       </div>
 
       {/* Anonymous Token & Recovery Code Modal */}

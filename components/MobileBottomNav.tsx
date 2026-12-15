@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, CheckCircle2, BarChart2, LifeBuoy } from 'lucide-react';
+import { useT } from '../lib/i18n';
 
 /**
  * Fitts's Law Mobile Thumb-Zone Bottom Bar:
@@ -12,17 +13,18 @@ import { Home, CheckCircle2, BarChart2, LifeBuoy } from 'lucide-react';
  */
 export default function MobileBottomNav() {
   const pathname = usePathname();
+  const t = useT();
 
   const items = [
-    { href: '/', label: 'Home', icon: Home, exact: true },
-    { href: '/check-in', label: 'Check-in', icon: CheckCircle2, exact: false },
-    { href: '/dashboard', label: 'Progress', icon: BarChart2, exact: false },
-    { href: '/support', label: 'Support', icon: LifeBuoy, exact: false },
+    { href: '/', label: t('Home', 'Ana Sayfa'), icon: Home, exact: true },
+    { href: '/check-in', label: t('Check-in', 'Kayıt'), icon: CheckCircle2, exact: false },
+    { href: '/dashboard', label: t('Progress', 'Gelişim'), icon: BarChart2, exact: false },
+    { href: '/support', label: t('Support', 'Destek'), icon: LifeBuoy, exact: false },
   ];
 
   return (
     <nav
-      aria-label="Mobile thumb-zone navigation"
+      aria-label={t('Main navigation', 'Ana menü')}
       className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-sage-100 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]"
     >
       <div className="grid grid-cols-4 h-16 max-w-lg mx-auto px-2">

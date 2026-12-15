@@ -1,8 +1,12 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import { HeartPulse, ShieldCheck, Globe2 } from 'lucide-react';
+import { useT } from '../lib/i18n';
 
 export default function Footer() {
+  const t = useT();
   return (
     <footer className="bg-slate-900 text-slate-400 py-8 border-t border-slate-800">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
@@ -16,29 +20,29 @@ export default function Footer() {
                 Campus<span className="text-sage-400">Pulse</span>
               </span>
               <span className="block text-[11px] text-slate-400">
-                Abdullah Gül University • GLB 300 Interdisciplinary Project
+                {t('Abdullah Gül University • GLB 300 Interdisciplinary Project', 'Abdullah Gül Üniversitesi • GLB 300 Disiplinlerarası Proje')}
               </span>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
             <Link href="/check-in" className="hover:text-white transition-colors">
-              Check-in
+              {t('Check-in', 'Kayıt')}
             </Link>
             <Link href="/dashboard" className="hover:text-white transition-colors">
-              My Progress
+              {t('My Progress', 'Gelişimim')}
             </Link>
             <Link href="/support" className="hover:text-white transition-colors">
-              Support
+              {t('Support', 'Destek')}
             </Link>
             <Link href="/about" className="hover:text-white transition-colors">
-              About &amp; Ethics
+              {t('About & Ethics', 'Hakkında ve Etik')}
             </Link>
             <Link
               href="/counselor-demo"
               className="text-amber-300 hover:text-amber-200 transition-colors"
             >
-              Counselor Portal ↗
+              {t('Counselor Portal ↗', 'Danışman Paneli ↗')}
             </Link>
           </div>
         </div>
@@ -52,10 +56,10 @@ export default function Footer() {
               <ShieldCheck className="w-3 h-3" /> SDG 16
             </span>
             <span className="text-slate-500">
-              Anonymous salted UUID • Non-diagnostic • 24/7 Emergency: 112 / Alo 183
+              {t('Anonymous ID • Non-diagnostic • 24/7 Emergency: 112 / Alo 183', 'Anonim kimlik • Teşhis koymaz • 7/24 Acil: 112 / Alo 183')}
             </span>
           </div>
-          <span className="text-slate-500">© 2026 CampusPulse • AGU</span>
+          <span className="text-slate-500">© 2026 CampusPulse • {t('AGU', 'AGÜ')}</span>
         </div>
       </div>
     </footer>

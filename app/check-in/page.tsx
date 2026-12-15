@@ -26,6 +26,7 @@ import PilotFeedbackCard from '../../components/PilotFeedbackCard';
 import OnboardingModal from '../../components/OnboardingModal';
 import { submitCheckIn } from '../../lib/apiClient';
 import { scanForCrisisKeywords } from '../../lib/crisisScanner';
+import { moodLabel, useLang, useT } from '../../lib/i18n';
 import {
   CampusFeeling,
   CheckInEntry,
@@ -38,6 +39,8 @@ import {
 function CheckInForm() {
   const searchParams = useSearchParams();
   const initialMoodParam = searchParams.get('mood');
+  const lang = useLang();
+  const t = useT();
 
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(null);
@@ -101,7 +104,9 @@ function CheckInForm() {
     setErrorMessage(null);
     if (!canProceed()) {
       setErrorMessage(
-        currentStep === 1 ? 'Pick an emoji to continue.' : 'Select one option to continue.'
+        currentStep === 1
+          ? t('Pick an emoji to continue.', 'Devam etmek için bir emoji seç.')
+          : t('Select one option to continue.', 'Devam etmek için bir seçenek seç.')
       );
       return;
     }
@@ -141,12 +146,12 @@ function CheckInForm() {
 
     if (!selectedMood) {
       setCurrentStep(1);
-      setErrorMessage('Please select your mood.');
+      setErrorMessage(t('Please select your mood.', 'Lütfen ruh halini seç.'));
       return;
     }
     if (!campusFeeling) {
       setCurrentStep(2);
-      setErrorMessage('Please select your campus comfort.');
+      setErrorMessage(t('Please select how you felt on campus.', 'Lütfen kampüste nasıl hissettiğini seç.'));
       return;
     }
 
@@ -175,7 +180,9 @@ function CheckInForm() {
       }
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to save check-in. Please try again.'
+        err instanceof Error
+          ? err.message
+          : t('Unable to save check-in. Please try again.', 'Kaydın alınamadı. Lütfen tekrar dene.')
       );
     } finally {
       setIsSubmitting(false);
@@ -211,9 +218,11 @@ function CheckInForm() {
             </div>
 
             <div className="space-y-1.5">
-              <h2 className="text-2xl font-black text-slate-900">Check-in saved!</h2>
+              <h2 className="text-2xl font-black text-slate-900">{t('Check-in saved!', 'Kaydın alındı!')}</h2>
               <p className="text-xs text-slate-500">
-                {activeSession ? `Saved privately as ${activeSession.pseudonym}` : 'Saved anonymously'}
+                {activeSession
+                  ? t(`Saved privately as ${activeSession.pseudonym}`, `${activeSession.pseudonym} olarak gizli kaydedildi`)
+                  : t('Saved anonymously', 'Anonim olarak kaydedildi')}
               </p>
 
               {completionSeconds !== null && (
@@ -227,7 +236,8 @@ function CheckInForm() {
                   >
                     <Timer className="w-3.5 h-3.5" />
                     <span>
-                      {completionSeconds}s {completionSeconds <= 15 ? '• Under 15s!' : ''}
+                      {t(`${completionSeconds}s`, `${completionSeconds} sn`)}{' '}
+                      {completionSeconds <= 15 ? t('• Under 15s!', '• 15 sn\'den kısa!') : ''}
                     </span>
                   </span>
                 </div>
@@ -239,17 +249,31 @@ function CheckInForm() {
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2 font-bold text-slate-900 text-sm">
                   <span className="text-2xl">{submittedEntry.moodEmoji}</span>
-                  <span>{submittedEntry.moodLabel}</span>
+                  <span>{moodLabel(submittedEntry.mood, lang)}</span>
                 </span>
                 <span className="text-slate-400">{submittedEntry.time}</span>
               </div>
 
               <div className="flex items-center justify-between text-slate-600 pt-1 border-t border-slate-200/70">
                 <span>
-                  Campus: <strong className="capitalize text-slate-800">{submittedEntry.campusFeeling}</strong>
+                  {t('Campus:', 'Kampüs:')}{' '}
+                  <strong className="text-slate-800">
+                    {submittedEntry.campusFeeling === 'yes'
+                      ? t('Yes', 'Evet')
+                      : submittedEntry.campusFeeling === 'partially'
+                      ? t('Partially', 'Kısmen')
+                      : t('No', 'Hayır')}
+                  </strong>
                 </span>
                 <span>
-                  Peer: <strong className="capitalize text-slate-800">{submittedEntry.peerObservation.replace(/-/g, ' ')}</strong>
+                  {t('Peer:', 'Arkadaş:')}{' '}
+                  <strong className="text-slate-800">
+                    {submittedEntry.peerObservation === 'yes'
+                      ? t('Yes', 'Evet')
+                      : submittedEntry.peerObservation === 'no'
+                      ? t('No', 'Hayır')
+                      : t('Skipped', 'Geçildi')}
+                  </strong>
                 </span>
               </div>
 
@@ -261,17 +285,29 @@ function CheckInForm() {
 
               {submittedEntry.peerObservation === 'yes' && (
                 <p className="text-[11px] text-sage-800 bg-sage-50 border border-sage-200 rounded-lg p-2">
-                  Name-free <strong>Peer Signal (SDG 16)</strong> logged for early campus support.
+                  {t(
+                    'A name-free peer signal was logged for early campus support.',
+                    'Erken kampüs desteği için isimsiz bir arkadaş sinyali kaydedildi.'
+                  )}
                 </p>
               )}
 
               {tier1Eval?.triggered && (
                 <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-[11px]">
-                  <strong>{tier1Eval.consecutiveLowDays} consecutive low days:</strong> Visit{' '}
+                  <strong>
+                    {t(
+                      `${tier1Eval.consecutiveLowDays} consecutive low days:`,
+                      `${tier1Eval.consecutiveLowDays} gündür üst üste kötü hissediyorsun:`
+                    )}
+                  </strong>{' '}
+                  {t('Visit', 'İstersen')}{' '}
                   <Link href="/dashboard" className="underline font-bold">
-                    My Progress
+                    {t('My Progress', 'Gelişimim')}
                   </Link>{' '}
-                  for optional anonymous counselor booking.
+                  {t(
+                    'for optional anonymous counselor booking.',
+                    'sayfasından anonim olarak danışmanla görüşme talep edebilirsin.'
+                  )}
                 </div>
               )}
             </div>
@@ -283,14 +319,14 @@ function CheckInForm() {
                 className="inline-flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-sage-600 text-white font-bold text-xs shadow-sm hover:bg-sage-700 transition-colors"
               >
                 <BarChart2 className="w-4 h-4" />
-                <span>My Progress</span>
+                <span>{t('My Progress', 'Gelişimim')}</span>
               </Link>
               <Link
                 href="/support"
                 className="inline-flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-xs hover:border-sage-300 transition-colors"
               >
                 <LifeBuoy className="w-4 h-4 text-rose-500" />
-                <span>Support</span>
+                <span>{t('Support', 'Destek')}</span>
               </Link>
             </div>
 
@@ -300,7 +336,7 @@ function CheckInForm() {
               className="text-xs text-slate-400 hover:text-slate-700 inline-flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>New check-in</span>
+              <span>{t('New check-in', 'Yeni kayıt')}</span>
             </button>
 
             <PilotFeedbackCard source="check-in" />
@@ -313,9 +349,9 @@ function CheckInForm() {
           <div className="mb-6 space-y-2">
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="text-sage-700">
-                Step {currentStep} / {totalSteps}
+                {t('Step', 'Adım')} {currentStep} / {totalSteps}
               </span>
-              <span className="text-slate-400">~15s check-in</span>
+              <span className="text-slate-400">{t('~15s check-in', '~15 sn\'lik kayıt')}</span>
             </div>
             <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
               <div
@@ -337,7 +373,7 @@ function CheckInForm() {
             {currentStep === 1 && (
               <div className="space-y-4 animate-pop-in">
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                  How is your mood today?
+                  {t('How is your mood today?', 'Bugün ruh halin nasıl?')}
                 </h2>
                 <MoodSelector
                   selectedMood={selectedMood}
@@ -354,7 +390,7 @@ function CheckInForm() {
             {currentStep === 2 && (
               <div className="space-y-4 animate-pop-in">
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                  Did you feel safe and respected on campus today?
+                  {t('Did you feel safe and respected on campus today?', 'Bugün kampüste kendini güvende ve saygı görmüş hissettin mi?')}
                 </h2>
                 <CampusFeelingSelector
                   value={campusFeeling}
@@ -372,10 +408,10 @@ function CheckInForm() {
               <div className="space-y-4 animate-pop-in">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                    Noticed a peer who seemed distressed?
+                    {t('Noticed a peer who seemed distressed?', 'Zor durumda görünen bir arkadaşını fark ettin mi?')}
                   </h2>
                   <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">
-                    Optional
+                    {t('Optional', 'İsteğe bağlı')}
                   </span>
                 </div>
                 <PeerSupportSelector
@@ -396,7 +432,7 @@ function CheckInForm() {
               <div className="space-y-3.5 animate-pop-in">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                    Anything on your mind?
+                    {t('Anything on your mind?', 'Aklında bir şey var mı?')}
                   </h2>
                   {TEST_TOOLS_ENABLED && (
                     <button
@@ -419,7 +455,10 @@ function CheckInForm() {
                     maxLength={maxChars}
                     value={reflection}
                     onChange={(e) => handleReflectionChange(e.target.value)}
-                    placeholder="Optional short note (max 140 chars — no real names)..."
+                    placeholder={t(
+                      'Optional short note (max 140 chars — no real names)...',
+                      'İsteğe bağlı kısa not (en fazla 140 karakter, gerçek isim yazma)...'
+                    )}
                     className={`w-full p-4 rounded-2xl border-2 outline-none text-sm text-slate-800 placeholder:text-slate-400 resize-none transition-all ${
                       crisisScan.triggered
                         ? 'border-rose-400 bg-rose-50/30'
@@ -435,7 +474,7 @@ function CheckInForm() {
                   <div className="p-3 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 font-semibold">
                       <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
-                      <span>24/7 support is available right now.</span>
+                      <span>{t('24/7 support is available right now.', '7/24 destek şu anda ulaşılabilir.')}</span>
                     </span>
                     <button
                       type="button"
@@ -445,7 +484,7 @@ function CheckInForm() {
                       }}
                       className="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold text-[11px] shrink-0 cursor-pointer"
                     >
-                      Open Helplines
+                      {t('Open Helplines', 'Yardım hatlarını aç')}
                     </button>
                   </div>
                 )}
@@ -461,7 +500,7 @@ function CheckInForm() {
                   className="inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 cursor-pointer min-h-[48px]"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  <span>Back</span>
+                  <span>{t('Back', 'Geri')}</span>
                 </button>
               ) : (
                 <div />
@@ -474,7 +513,9 @@ function CheckInForm() {
                   onClick={handleNext}
                   className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-7 py-3 rounded-2xl bg-sage-600 text-white text-sm font-bold shadow-sm hover:bg-sage-700 cursor-pointer min-h-[48px]"
                 >
-                  <span>{currentStep === 3 && !peerObservation ? 'Skip' : 'Continue'}</span>
+                  <span>
+                    {currentStep === 3 && !peerObservation ? t('Skip', 'Geç') : t('Continue', 'Devam')}
+                  </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (
@@ -485,7 +526,9 @@ function CheckInForm() {
                   className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-sage-600 text-white text-sm font-extrabold shadow-md hover:shadow-lg cursor-pointer min-h-[52px] disabled:opacity-60"
                 >
                   <CheckCircle2 className="w-4 h-4 text-yellow-300" />
-                  <span>{isSubmitting ? 'Saving...' : 'Submit Check-in'}</span>
+                  <span>
+                    {isSubmitting ? t('Saving...', 'Kaydediliyor...') : t('Submit Check-in', 'Kaydı gönder')}
+                  </span>
                 </button>
               )}
             </div>
@@ -502,9 +545,14 @@ function CheckInForm() {
   );
 }
 
+function CheckInLoading() {
+  const t = useT();
+  return <div className="py-20 text-center text-slate-400">{t('Loading check-in...', 'Yükleniyor...')}</div>;
+}
+
 export default function CheckInPage() {
   return (
-    <Suspense fallback={<div className="py-20 text-center text-slate-400">Loading check-in...</div>}>
+    <Suspense fallback={<CheckInLoading />}>
       <CheckInForm />
     </Suspense>
   );

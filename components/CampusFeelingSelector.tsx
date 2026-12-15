@@ -3,6 +3,7 @@
 import React from 'react';
 import { CampusFeeling } from '../lib/types';
 import { ShieldCheck, HelpCircle, ShieldX } from 'lucide-react';
+import { useT } from '../lib/i18n';
 
 interface CampusFeelingSelectorProps {
   value: CampusFeeling | null;
@@ -10,6 +11,7 @@ interface CampusFeelingSelectorProps {
 }
 
 export default function CampusFeelingSelector({ value, onSelect }: CampusFeelingSelectorProps) {
+  const t = useT();
   const options: {
     key: CampusFeeling;
     label: string;
@@ -19,22 +21,22 @@ export default function CampusFeelingSelector({ value, onSelect }: CampusFeeling
   }[] = [
     {
       key: 'yes',
-      label: 'Yes, safe & respected',
-      subtitle: 'Comfortable around campus',
+      label: t('Yes, safe & respected', 'Evet, güvende ve saygı gördüm'),
+      subtitle: t('Comfortable around campus', 'Kampüste rahattım'),
       icon: <ShieldCheck className="w-5 h-5 text-emerald-600" />,
       selectedClasses: 'bg-emerald-50 border-emerald-400 ring-2 ring-emerald-200',
     },
     {
       key: 'partially',
-      label: 'Partially / Mixed',
-      subtitle: 'Some awkward or tense moments',
+      label: t('Partially / Mixed', 'Kısmen / Karışık'),
+      subtitle: t('Some awkward or tense moments', 'Bazı tuhaf veya gergin anlar oldu'),
       icon: <HelpCircle className="w-5 h-5 text-amber-500" />,
       selectedClasses: 'bg-amber-50 border-amber-400 ring-2 ring-amber-200',
     },
     {
       key: 'no',
-      label: 'No, not really',
-      subtitle: 'Felt unsafe, excluded, or stressed',
+      label: t('No, not really', 'Hayır, pek değil'),
+      subtitle: t('Felt unsafe, excluded, or stressed', 'Güvensiz, dışlanmış veya stresli hissettim'),
       icon: <ShieldX className="w-5 h-5 text-rose-500" />,
       selectedClasses: 'bg-rose-50 border-rose-400 ring-2 ring-rose-200',
     },
