@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { MOOD_CONFIGS, MoodLevel } from '../lib/types';
+import { moodLabel, useLang } from '../lib/i18n';
 
 interface MoodSelectorProps {
   selectedMood: MoodLevel | null;
@@ -10,6 +11,7 @@ interface MoodSelectorProps {
 
 export default function MoodSelector({ selectedMood, onSelect }: MoodSelectorProps) {
   const levels: MoodLevel[] = [1, 2, 3, 4, 5];
+  const lang = useLang();
 
   return (
     <div className="grid grid-cols-5 gap-2 sm:gap-3">
@@ -36,7 +38,7 @@ export default function MoodSelector({ selectedMood, onSelect }: MoodSelectorPro
                 isSelected ? config.textColor : 'text-slate-700'
               }`}
             >
-              {config.label}
+              {moodLabel(level, lang)}
             </span>
           </button>
         );

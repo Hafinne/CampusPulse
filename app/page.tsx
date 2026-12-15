@@ -6,9 +6,12 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, BarChart2, LifeBuoy, Lock, Clock } from 'lucide-react';
 import { MOOD_CONFIGS, MoodLevel } from '../lib/types';
 import OnboardingModal from '../components/OnboardingModal';
+import { moodLabel, useLang, useT } from '../lib/i18n';
 
 export default function HomePage() {
   const router = useRouter();
+  const lang = useLang();
+  const t = useT();
   const moodLevels: MoodLevel[] = [1, 2, 3, 4, 5];
 
   // Fitts's Law <15s optimization: tapping an emoji immediately launches Step 2
@@ -26,10 +29,10 @@ export default function HomePage() {
       <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 border border-sage-100 shadow-xl shadow-sage-500/5 text-center space-y-6">
         <div className="space-y-2">
           <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-            How are you feeling today?
+            {t('How are you feeling today?', 'Bugün nasıl hissediyorsun?')}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            Tap one emoji to start your 15-second check-in.
+            {t('Tap one emoji to start your 15-second check-in.', '15 saniyelik günlük kaydına başlamak için bir emojiye dokun.')}
           </p>
         </div>
 
@@ -48,7 +51,7 @@ export default function HomePage() {
                   {config.emoji}
                 </span>
                 <span className="font-bold text-[10px] sm:text-xs text-slate-700 mt-1.5 leading-tight">
-                  {config.label}
+                  {moodLabel(level, lang)}
                 </span>
               </button>
             );
@@ -58,11 +61,11 @@ export default function HomePage() {
         {/* Minimal Trust Line */}
         <div className="flex items-center justify-center gap-4 text-[11px] text-slate-400">
           <span className="inline-flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-sage-500" /> Under 15s
+            <Clock className="w-3.5 h-3.5 text-sage-500" /> {t('Under 15s', '15 sn\'den kısa')}
           </span>
           <span>•</span>
           <span className="inline-flex items-center gap-1">
-            <Lock className="w-3.5 h-3.5 text-emerald-600" /> Anonymous &amp; voluntary
+            <Lock className="w-3.5 h-3.5 text-emerald-600" /> {t('Anonymous & voluntary', 'Anonim ve gönüllü')}
           </span>
         </div>
       </div>
@@ -77,7 +80,7 @@ export default function HomePage() {
             <div className="p-2 rounded-xl bg-sky-50 text-sky-600">
               <BarChart2 className="w-4 h-4" />
             </div>
-            <span className="text-xs sm:text-sm font-bold text-slate-800">My Progress</span>
+            <span className="text-xs sm:text-sm font-bold text-slate-800">{t('My Progress', 'Gelişimim')}</span>
           </div>
           <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-sage-600 transition-colors" />
         </Link>
@@ -90,7 +93,7 @@ export default function HomePage() {
             <div className="p-2 rounded-xl bg-rose-50 text-rose-600">
               <LifeBuoy className="w-4 h-4" />
             </div>
-            <span className="text-xs sm:text-sm font-bold text-slate-800">Get Support</span>
+            <span className="text-xs sm:text-sm font-bold text-slate-800">{t('Get Support', 'Destek Al')}</span>
           </div>
           <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-sage-600 transition-colors" />
         </Link>

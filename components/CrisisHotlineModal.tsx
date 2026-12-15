@@ -15,6 +15,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { dispatchCrisisAlert } from '../lib/apiClient';
+import { localizeError, useT } from '../lib/i18n';
 import ContactConsentFields, {
   EMPTY_CONTACT_CONSENT,
   type ContactConsentValue,
@@ -38,6 +39,7 @@ export default function CrisisHotlineModal({
   const [sending, setSending] = useState(false);
   const [dispatchedPseudonym, setDispatchedPseudonym] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const t = useT();
 
   if (!isOpen) return null;
 
@@ -56,11 +58,16 @@ export default function CrisisHotlineModal({
             }
           : {}),
       });
-      setContactWarning(res.contactError);
+      setContactWarning(res.contactError ? localizeError(res.contactError) : null);
       setDispatchedPseudonym(res.session.pseudonym);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to send alert right now. Please call 112 or Alo 183 directly.'
+        err instanceof Error
+          ? err.message
+          : t(
+              'Unable to send alert right now. Please call 112 or Alo 183 directly.',
+              'Uyarı şu anda gönderilemedi. Lütfen doğrudan 112 veya Alo 183\'ü ara.'
+            )
       );
     } finally {
       setSending(false);
@@ -85,16 +92,16 @@ export default function CrisisHotlineModal({
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">
-                    Tier 2 Safety Protocol • 24/7 Support
+                    {t('Safety Protocol • 24/7 Support', 'Güvenlik protokolü • 7/24 destek')}
                   </span>
                   {isDemoTrigger && (
                     <span className="text-[10px] font-black uppercase tracking-wider bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full">
-                      Demo Preview
+                      {t('Demo Preview', 'Demo önizleme')}
                     </span>
                   )}
                 </div>
                 <h2 id="crisis-modal-title" className="text-lg sm:text-xl font-black mt-1">
-                  You don&apos;t have to carry this alone
+                  {t("You don't have to carry this alone", 'Bunu tek başına taşımak zorunda değilsin')}
                 </h2>
               </div>
             </div>
@@ -102,7 +109,7 @@ export default function CrisisHotlineModal({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close emergency support modal"
+              aria-label={t('Close emergency support', 'Acil destek ekranını kapat')}
               className="p-1.5 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -113,9 +120,10 @@ export default function CrisisHotlineModal({
         {/* Body Content */}
         <div className="p-5 sm:p-6 space-y-4">
           <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-            It sounds like you might be going through a really heavy moment right now.
-            Please reach out to someone who can support you immediately — free, confidential,
-            and available 24/7.
+            {t(
+              'It sounds like you might be going through a really heavy moment right now. Please reach out to someone who can support you immediately — free, confidential, and available 24/7.',
+              'Şu anda gerçekten ağır bir an yaşıyor olabilirsin. Lütfen sana hemen destek olabilecek birine ulaş; ücretsiz, gizli ve 7/24 açık.'
+            )}
           </p>
 
           {/* 24/7 Hotline Cards */}
@@ -130,10 +138,10 @@ export default function CrisisHotlineModal({
                 </div>
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wide text-rose-700 block">
-                    Immediate Emergency (Turkey / EU)
+                    {t('Immediate Emergency (Turkey / EU)', 'Acil durum (Türkiye / AB)')}
                   </span>
                   <strong className="text-base font-black text-slate-900">
-                    Call 112 — Acil Çağrı Merkezi
+                    {t('Call 112 — Emergency Call Center', '112 Acil Çağrı Merkezi\'ni ara')}
                   </strong>
                 </div>
               </div>
@@ -154,7 +162,7 @@ export default function CrisisHotlineModal({
                   Alo 183
                 </strong>
                 <span className="text-[11px] text-slate-500">
-                  24/7 psychological &amp; social support
+                  {t('24/7 psychological & social support', '7/24 psikolojik ve sosyal destek')}
                 </span>
               </a>
 
@@ -163,13 +171,13 @@ export default function CrisisHotlineModal({
                 className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-sage-300 hover:bg-sage-50/40 transition-all"
               >
                 <span className="text-[10px] font-bold uppercase tracking-wide text-sage-700 block">
-                  International / US
+                  {t('International / US', 'Uluslararası / ABD')}
                 </span>
                 <strong className="text-sm font-black text-slate-900 block mt-0.5">
                   988 Lifeline
                 </strong>
                 <span className="text-[11px] text-slate-500">
-                  Free, confidential crisis support
+                  {t('Free, confidential crisis support', 'Ücretsiz, gizli kriz desteği')}
                 </span>
               </a>
             </div>
@@ -180,11 +188,13 @@ export default function CrisisHotlineModal({
                 <HeartHandshake className="w-4 h-4 text-sage-700 shrink-0 mt-0.5" />
                 <div className="text-slate-700">
                   <strong className="text-sage-950 block">
-                    Alert On-Duty Campus Counselor (Pseudonymous Tier 2 Protocol)
+                    {t('Alert the on-duty campus counselor', 'Nöbetçi kampüs danışmanını haberdar et')}
                   </strong>
                   <span>
-                    Ask a counselor to follow up with you. Your name and contact details are
-                    only shared if you choose to below.
+                    {t(
+                      'Ask a counselor to follow up with you. Your name and contact details are only shared if you choose to below.',
+                      'Bir danışmanın seninle ilgilenmesini iste. Adın ve iletişim bilgilerin yalnızca aşağıda izin verirsen paylaşılır.'
+                    )}
                   </span>
                 </div>
               </div>
@@ -193,12 +203,19 @@ export default function CrisisHotlineModal({
                 <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start gap-2 animate-pop-in">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <strong>Alert dispatched under {dispatchedPseudonym}.</strong> On-duty campus
-                    counselors now see a priority Tier 2 alert on their Triage Desk.
+                    <strong>
+                      {t(`Alert sent under ${dispatchedPseudonym}.`, `Uyarı ${dispatchedPseudonym} olarak gönderildi.`)}
+                    </strong>{' '}
+                    {t(
+                      'On-duty campus counselors now see a priority alert on their panel.',
+                      'Nöbetçi kampüs danışmanları artık panelinde öncelikli bir uyarı görüyor.'
+                    )}
                     {contactWarning && (
                       <span className="block mt-1 text-amber-800">
-                        Your contact details could not be attached ({contactWarning}) Please call
-                        112 or Alo 183 if you need help right now.
+                        {t(
+                          `Your contact details could not be attached (${contactWarning}) Please call 112 or Alo 183 if you need help right now.`,
+                          `İletişim bilgilerin eklenemedi (${contactWarning}) Şu anda yardıma ihtiyacın varsa lütfen 112 veya Alo 183'ü ara.`
+                        )}
                       </span>
                     )}
                   </div>
@@ -219,7 +236,10 @@ export default function CrisisHotlineModal({
                       className="rounded border-sage-300 text-sage-600 focus:ring-sage-500"
                     />
                     <span>
-                      Also add an urgent priority consultation slot to the counselor triage queue
+                      {t(
+                        'Also add an urgent request to the counselor queue',
+                        'Danışman sırasına acil bir görüşme talebi de ekle'
+                      )}
                     </span>
                   </label>
 
@@ -239,8 +259,8 @@ export default function CrisisHotlineModal({
                     <BellRing className="w-4 h-4" />
                     <span>
                       {sending
-                        ? 'Notifying On-Duty Counselor...'
-                        : 'Alert On-Duty Counselor Anonymously'}
+                        ? t('Notifying On-Duty Counselor...', 'Nöbetçi danışmana bildiriliyor...')
+                        : t('Alert On-Duty Counselor Anonymously', 'Nöbetçi danışmanı anonim olarak uyar')}
                     </span>
                   </button>
                 </div>
@@ -252,9 +272,11 @@ export default function CrisisHotlineModal({
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-500 flex items-start gap-2">
             <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
             <span>
-              <strong>Safety check:</strong> When a check-in note mentions self-harm, counselors
-              automatically receive an anonymous alert with your ID only. Your name and contact
-              details are shared only if you tick the box above.
+              <strong>{t('Safety check:', 'Güvenlik kontrolü:')}</strong>{' '}
+              {t(
+                'When a check-in note mentions self-harm, counselors automatically receive an anonymous alert with your ID only. Your name and contact details are shared only if you tick the box above.',
+                'Günlük kayıt notunda kendine zarar vermeyle ilgili ifadeler geçtiğinde danışmanlara otomatik olarak yalnızca kimlik numaranı içeren anonim bir uyarı gider. Adın ve iletişim bilgilerin yalnızca yukarıdaki kutuyu işaretlersen paylaşılır.'
+              )}
             </span>
           </div>
 
@@ -266,7 +288,7 @@ export default function CrisisHotlineModal({
               className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-sage-600 text-white font-bold text-xs hover:bg-sage-700 transition-colors"
             >
               <LifeBuoy className="w-4 h-4" />
-              <span>View All Campus Support Resources</span>
+              <span>{t('View All Campus Support Resources', 'Tüm kampüs destek kaynaklarını gör')}</span>
             </Link>
 
             <button
@@ -275,7 +297,7 @@ export default function CrisisHotlineModal({
               className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition-colors cursor-pointer"
             >
               <Clock className="w-3.5 h-3.5" />
-              <span>Return to Check-in</span>
+              <span>{t('Return to Check-in', 'Kayda dön')}</span>
             </button>
           </div>
         </div>

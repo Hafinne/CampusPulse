@@ -20,6 +20,7 @@ import {
   TriggerSource,
 } from './types';
 import type { ContactConsentInput } from './contact';
+import { localizeError } from './i18n';
 
 const RECOVERY_CODE_STORAGE_KEY = 'campuspulse_recovery_code_v1';
 
@@ -61,7 +62,7 @@ async function parseJson<T>(res: Response): Promise<T> {
     if (res.status === 403 && code === 'consent_required' && typeof window !== 'undefined') {
       window.dispatchEvent(new Event(CONSENT_REQUIRED_EVENT));
     }
-    throw new Error(error || `Request failed (${res.status})`);
+    throw new Error(localizeError(error || `Request failed (${res.status})`));
   }
   return data as T;
 }
