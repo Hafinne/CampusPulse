@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Lock, PhoneCall, Sparkles, ArrowRight, BellRing } from 'lucide-react';
+import { ShieldCheck, Lock, PhoneCall, Sparkles, ArrowRight, BellRing, KeyRound } from 'lucide-react';
 import type { BaselineDemographics } from '../lib/types';
-import { fetchOnboardingStatus, submitOnboarding } from '../lib/apiClient';
-
-const CONSENT_LOCAL_KEY = 'campuspulse_consent_accepted_v1';
+import {
+  CONSENT_REQUIRED_EVENT,
+  fetchOnboardingStatus,
+  submitOnboarding,
+} from '../lib/apiClient';
 
 type BaselineField = keyof Required<BaselineDemographics>;
 
@@ -75,46 +77,57 @@ export default function OnboardingModal() {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [answers, setAnswers] = useState<Partial<Record<BaselineField, string>>>({});
+  const [pilotCodeRequired, setPilotCodeRequired] = useState(false);
+  const [pilotCode, setPilotCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    // Fast local check so returning students never get slowed down on <15s check-in
-    if (localStorage.getItem(CONSENT_LOCAL_KEY) === '1') return;
-
     let cancelled = false;
-    fetchOnboardingStatus()
-      .then((res) => {
-        if (cancelled) return;
-        if (res.consentAccepted) {
-          localStorage.setItem(CONSENT_LOCAL_KEY, '1');
-        } else {
-          setOpen(true);
-        }
-      })
-      .catch(() => {
-        // Non-blocking: let student proceed smoothly if offline
-      });
+    // The server is the source of truth: consent and the pilot code are checked there.
+    const check = () =>
+      fetchOnboardingStatus()
+        .then((res) => {
+          if (cancelled) return;
+          setPilotCodeRequired(res.pilotCodeRequired);
+          if (!res.consentAccepted) setOpen(true);
+        })
+        .catch(() => {
+          // Offline: writes will be refused and re-trigger this check later
+        });
+
+    void check();
+    // A write was refused because this identity has not finished the welcome step
+    const onConsentRequired = () => void check();
+    window.addEventListener(CONSENT_REQUIRED_EVENT, onConsentRequired);
     return () => {
       cancelled = true;
+      window.removeEventListener(CONSENT_REQUIRED_EVENT, onConsentRequired);
     };
   }, []);
 
   if (!open) return null;
 
   const finish = async (includeBaseline: boolean) => {
+    if (pilotCodeRequired && !pilotCode.trim()) {
+      setError('Please enter the pilot code you were given.');
+      return;
+    }
     setSaving(true);
+    setError(null);
     try {
       // Only answered questions are sent; unanswered stay empty (skipped),
       // which researchers can distinguish from an explicit "Prefer not to say".
       const baseline = includeBaseline ? (answers as BaselineDemographics) : undefined;
 
-      await submitOnboarding({ consentAccepted: true, baseline });
-      localStorage.setItem(CONSENT_LOCAL_KEY, '1');
+      await submitOnboarding({
+        consentAccepted: true,
+        baseline,
+        pilotCode: pilotCodeRequired ? pilotCode : undefined,
+      });
       setOpen(false);
-    } catch {
-      // Allow closing even if request fails transiently
-      localStorage.setItem(CONSENT_LOCAL_KEY, '1');
-      setOpen(false);
+    } catch (err) {
+      // Stay open: without saved consent the server refuses every check-in
+      setError(err instanceof Error ? err.message : 'Could not save. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -219,6 +232,34 @@ export default function OnboardingModal() {
               </div>
             ))}
           </div>
+
+          {pilotCodeRequired && (
+            <div className="pt-4 border-t border-slate-100 space-y-1.5">
+              <label htmlFor="pilot-code" className="font-bold text-slate-800 flex items-center gap-1.5">
+                <KeyRound className="w-3.5 h-3.5 text-violet-600" />
+                <span>Pilot code</span>
+              </label>
+              <input
+                id="pilot-code"
+                type="text"
+                autoComplete="off"
+                autoCapitalize="characters"
+                value={pilotCode}
+                onChange={(e) => {
+                  setPilotCode(e.target.value);
+                  setError(null);
+                }}
+                placeholder="Code shared with pilot participants"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold tracking-wider uppercase focus:outline-none focus:border-violet-400"
+              />
+            </div>
+          )}
+
+          {error && (
+            <p role="alert" className="text-[11px] font-semibold text-rose-600">
+              {error}
+            </p>
+          )}
 
           {/* Actions */}
           <div className="pt-2 space-y-2">

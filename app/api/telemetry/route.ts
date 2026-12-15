@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { consentRequiredResponse } from '../../../lib/server/pilotGate';
 import { STUDENT_COOKIE_NAME } from '../../../lib/server/crypto';
 import {
   getCookieOptions,
@@ -12,6 +13,7 @@ const ALLOWED_EVENTS = new Set(['support_referral_clicked', 'support_resource_cl
 export async function POST(request: Request) {
   try {
     const { session, cookieToken } = await getOrCreateStudentSession();
+    if (!session.consentAcceptedAt) return consentRequiredResponse();
     const body = (await request.json().catch(() => ({}))) as {
       eventType?: string;
       source?: string;

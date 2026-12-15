@@ -7,6 +7,7 @@ import {
   SESSION_MAX_AGE_STUDENT_SEC,
 } from '../../../lib/server/session';
 import { saveStudentConsentAndBaseline } from '../../../lib/server/repository';
+import { getPilotAccessCode, pilotCodeMatches } from '../../../lib/server/pilotGate';
 
 function pickBaseline(raw: unknown): BaselineDemographics | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
@@ -26,6 +27,7 @@ export async function GET() {
     const { session, cookieToken } = await getOrCreateStudentSession();
     const res = NextResponse.json({
       consentAccepted: Boolean(session.consentAcceptedAt),
+      pilotCodeRequired: Boolean(getPilotAccessCode()),
       session,
     });
     if (cookieToken) {
@@ -48,7 +50,15 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as {
       consentAccepted?: boolean;
       baseline?: unknown;
+      pilotCode?: unknown;
     };
+
+    if (!pilotCodeMatches(body.pilotCode)) {
+      return NextResponse.json(
+        { error: 'That pilot code is not correct. Please check it with your class.', code: 'invalid_pilot_code' },
+        { status: 403 }
+      );
+    }
 
     if (body.consentAccepted !== true) {
       return NextResponse.json(

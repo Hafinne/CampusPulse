@@ -23,6 +23,9 @@ import type { ContactConsentInput } from './contact';
 
 const RECOVERY_CODE_STORAGE_KEY = 'campuspulse_recovery_code_v1';
 
+/** Fired when the server says this identity has not finished the welcome step. */
+export const CONSENT_REQUIRED_EVENT = 'campuspulse:consent-required';
+
 export function getCachedRecoveryCode(): string | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -54,9 +57,11 @@ function captureRecoveryCode(session?: StudentSessionInfo): void {
 async function parseJson<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const message =
-      (data as { error?: string })?.error || `Request failed (${res.status})`;
-    throw new Error(message);
+    const { error, code } = data as { error?: string; code?: string };
+    if (res.status === 403 && code === 'consent_required' && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(CONSENT_REQUIRED_EVENT));
+    }
+    throw new Error(error || `Request failed (${res.status})`);
   }
   return data as T;
 }
@@ -403,6 +408,7 @@ export async function fetchCounselorAnalytics(): Promise<PilotAnalyticsData> {
 // -----------------------------------------------------------------------------
 export async function fetchOnboardingStatus(): Promise<{
   consentAccepted: boolean;
+  pilotCodeRequired: boolean;
   session: StudentSessionInfo;
 }> {
   const res = await fetch('/api/onboarding', {
@@ -412,6 +418,7 @@ export async function fetchOnboardingStatus(): Promise<{
   });
   const data = await parseJson<{
     consentAccepted: boolean;
+    pilotCodeRequired: boolean;
     session: StudentSessionInfo;
   }>(res);
   captureRecoveryCode(data.session);
@@ -421,6 +428,7 @@ export async function fetchOnboardingStatus(): Promise<{
 export async function submitOnboarding(input: {
   consentAccepted: boolean;
   baseline?: BaselineDemographics;
+  pilotCode?: string;
 }): Promise<{ ok: boolean; session: StudentSessionInfo }> {
   const res = await fetch('/api/onboarding', {
     method: 'POST',

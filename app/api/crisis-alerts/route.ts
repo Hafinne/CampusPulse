@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { consentRequiredResponse } from '../../../lib/server/pilotGate';
 import { STUDENT_COOKIE_NAME } from '../../../lib/server/crypto';
 import {
   getCookieOptions,
@@ -21,6 +22,7 @@ import { TEST_TOOLS_ENABLED } from '../../../lib/featureFlags';
 export async function POST(request: Request) {
   try {
     const { session, cookieToken } = await getOrCreateStudentSession();
+    if (!session.consentAcceptedAt) return consentRequiredResponse();
     const body = (await request.json().catch(() => ({}))) as {
       source?: string;
       alsoRequestCallback?: boolean;

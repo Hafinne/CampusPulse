@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { consentRequiredResponse } from '../../../lib/server/pilotGate';
 import { MoodLevel, TriggerSource } from '../../../lib/types';
 import { parseContactConsent } from '../../../lib/contact';
 import { STUDENT_COOKIE_NAME } from '../../../lib/server/crypto';
@@ -34,6 +35,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const { session, cookieToken } = await getOrCreateStudentSession();
+    if (!session.consentAcceptedAt) return consentRequiredResponse();
     const body = (await request.json().catch(() => ({}))) as {
       topic?: string;
       preference?: string;
